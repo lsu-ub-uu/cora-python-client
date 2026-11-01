@@ -160,38 +160,29 @@ There are no success/failure result wrappers.
 
 ## Installing and Distributing
 
-For local use from another project, install this project's directory:
+Install directly from the GitHub repository:
 
 ```sh
-python -m pip install /path/to/cora-python-client
+python -m pip install "cora-python-client @ git+https://github.com/lsu-ub-uu/cora-python-client.git@<tag-or-commit>"
 ```
 
-PyPI publication is not required for GitHub installation. Once this project is
-pushed to a GitHub repository, use the following template, replacing `<owner>`
-and `<tag-or-commit>` with real values:
-
-```sh
-python -m pip install "cora-python-client @ git+https://github.com/<owner>/cora-python-client.git@<tag-or-commit>"
-```
-
-Pin a tag or commit for reproducible installations. Git must be installed when
-using this form. Installation does not change the import name:
+Replace `<tag-or-commit>` with a release tag or commit SHA to pin the version.
+Git must be installed to install from the repository. The project is not
+currently published on PyPI. Installation does not change the import name:
 
 ```python
 from cora_python_client import CoraClient
 ```
 
-Build and validate distributions locally with the packaging extra installed:
+Build and validate a distribution locally with the packaging extra installed:
 
 ```sh
 python -m build
 python -m twine check dist/*
 ```
 
-PyPI publication requires checking name availability, a PyPI account, and
-configuring an upload or trusted publishing
-workflow. `pip` installs packages; PyPI hosts published distributions. No release
-or upload workflow is configured here.
+Packages are distributed from GitHub for now; no PyPI release is planned in the
+foreseeable future.
 
 ## License
 
