@@ -1,6 +1,7 @@
 """Public API for the Cora Python client."""
 
 from cora_python_client.client import CoraClient
+from cora_python_client.auth.login_error import LoginError
 from cora_python_client.errors import (
     AuthenticationError,
     AuthorizationError,
@@ -11,9 +12,12 @@ from cora_python_client.errors import (
     TransportError,
     ValidationError,
 )
+from cora_python_client.record import Record
 
 __all__ = [
     "CoraClient",
+    "LoginError",
+    "Record",
     "CoraError",
     "TransportError",
     "CoraHTTPError",

@@ -4,7 +4,8 @@ A standalone Python client for Cora, targeting Python 3.11+.
 
 The distribution is named `cora-python-client`; the Python import package is
 `cora_python_client`. XML is the supported format.
-Records and data groups use `xml.etree.ElementTree.Element`, not wrapper classes.
+XML records and data groups use `xml.etree.ElementTree.Element`.
+Get and update use a `Record` dataclass with `id: str` and `xml: Element` fields.
 
 ## Development
 
@@ -18,7 +19,7 @@ python -m pip install -e '.[test,packaging]'
 
 Run tests in the `test/` directory with `python -m pytest`.
 
-There are no runtime dependencies. Test and packaging dependencies are
+The HTTP client uses `requests`. Test and packaging dependencies are
 optional extras, not requirements for third-party consumers.
 
 ## Usage
@@ -38,7 +39,7 @@ record = cora_client.get_record(
     record_type="some_record_type",
     record_id="some_record_id",
 )
-data_group = record.find("./data/someDataGroup")
+data_group = record.xml.find("./data/someDataGroup")
 if data_group is None:
     raise ValueError("The expected data group is missing")
 
@@ -54,12 +55,18 @@ example are placeholders; applications should obtain real tokens securely.
 `base_url` denotes the deployment root, including any deployment path prefix,
 not the record API endpoint. The endpoints are:
 
-- Record API: `{base_url}/rest/record/`
-- Application-token login: `{base_url}/login/rest/apptoken`
+- Record API: `{base_url}/record/`
+- Application-token login: `{base_url}/login`
 
 For deployments with a separate login service, supply the complete login endpoint
 as `login_url` when constructing the client. No environment variables, named
 DiVA environments, or implicit login are part of the client contract.
+
+`CoraClient` retains its `AppTokenClient` after login. The authentication client
+renews the token using a daemon timer, and record requests use its current token.
+The login implementation preserves the original `LoginError` behavior, including
+the underlying failure in `original_exception`. `LoginError` is exported from
+`cora_python_client` and is separate from the `CoraError` hierarchy.
 
 ### Records and Data Groups
 
@@ -77,12 +84,12 @@ element inside `data` is a **data group**:
 </record>
 ```
 
-- `get_record(*, record_type, record_id)` returns a record.
+- `get_record(*, record_type, record_id)` returns a `Record` with its ID and complete XML record.
 - `list_records(*, record_type)` returns a list of records.
 - `search_records(*, search_id, search_data)` accepts a Cora search ID and an XML
   search data group, returning matching records or an empty list.
 - `create_record(data_group, *, record_type)` accepts a data group and returns a record.
-- `update_record(record)` accepts a record and returns the updated record.
+- `update_record(record)` accepts a `Record` and returns the updated `Record`.
 - `delete_record(*, record_type, record_id)` returns `None` on success.
 - `upload_binary(binary_record, *, file_name, data)` accepts a binary record and file bytes, returning `None`.
 - `validate_record(data_group, *, record_type)` returns `None` for valid data and raises `ValidationError` for invalid data.

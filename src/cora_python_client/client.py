@@ -1,6 +1,14 @@
 """XML client API for Cora."""
 
 from xml.etree.ElementTree import Element
+import threading
+import time
+
+import requests
+
+from cora_python_client.auth.app_token_client import AppTokenClient
+from cora_python_client.record import Record
+from cora_python_client.get_record import get_record
 
 
 class CoraClient:
@@ -9,21 +17,41 @@ class CoraClient:
     def __init__(self, base_url: str, *, login_url: str | None = None) -> None:
         """Use a deployment root URL, optionally overriding the login endpoint.
 
-        The record endpoint is base_url + /rest/record/ and the login
-        endpoint is base_url + /login/rest/apptoken. No login is implicit.
+        The rest endpoint is base_url + /rest and the login
+        endpoint is base_url + /login. No login is implicit.
         """
-        raise NotImplementedError
+        self.base_url = base_url
+        self.login_url = login_url or f"{base_url}/login"
+        self._app_token_client: AppTokenClient | None = None
+
+    @property
+    def auth_token(self) -> str | None:
+        return (
+            self._app_token_client.auth_token
+            if self._app_token_client is not None
+            else None
+        )
 
     def log_in_with_app_token(self, *, login_id: str, app_token: str) -> None:
-        """Authenticate with an application token; failures use AuthenticationError."""
-        raise NotImplementedError
+        """Authenticate with an application token; failures use LoginError."""
+        app_token_client = AppTokenClient(
+            dependencies={"requests": requests, "time": time, "threading": threading}
+        )
+        app_token_client.login(
+            {"login_url": self.login_url, "login_id": login_id, "app_token": app_token}
+        )
+        if self._app_token_client is not None:
+            self._app_token_client.timer.cancel()
+        self._app_token_client = app_token_client
 
-    def get_record(self, *, record_type: str, record_id: str) -> Element:
+    def get_record(self, *, record_type: str, record_id: str) -> Record:
         """Return a record including its data group and action links.
 
         Missing records use NotFoundError.
         """
-        raise NotImplementedError
+        return get_record(
+            self.base_url, record_type, record_id, auth_token=self.auth_token
+        )
 
     def list_records(self, *, record_type: str) -> list[Element]:
         """Return records of the requested type."""
@@ -43,10 +71,10 @@ class CoraClient:
         """
         raise NotImplementedError
 
-    def update_record(self, record: Element) -> Element:
+    def update_record(self, record: Record) -> Record:
         """Update a record using its action links and return the updated record.
 
-        Edit the record's data group under data before calling this method.
+        Edit the data group under record.xml's data element before calling this method.
         """
         raise NotImplementedError
 
