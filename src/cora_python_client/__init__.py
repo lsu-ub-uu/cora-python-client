@@ -10,6 +10,7 @@ from cora_python_client.errors import (
     CoraHTTPError,
     NotFoundError,
     TransportError,
+    UploadError,
     ValidationError,
 )
 from cora_python_client.record import Record
@@ -22,6 +23,7 @@ __all__ = [
     "SearchResult",
     "CoraError",
     "TransportError",
+    "UploadError",
     "CoraHTTPError",
     "AuthenticationError",
     "AuthorizationError",

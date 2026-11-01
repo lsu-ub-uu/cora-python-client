@@ -1,6 +1,10 @@
 """Exceptions for Cora integration failures."""
 
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from cora_python_client.record import Record
 
 
 class CoraError(Exception):
@@ -9,6 +13,21 @@ class CoraError(Exception):
 
 class TransportError(CoraError):
     """The request could not complete, for example due to a connection failure."""
+
+
+class UploadError(CoraError):
+    """Binary data upload failed after its binary record was created."""
+
+    def __init__(
+        self,
+        message: str,
+        binary_record: "Record",
+        status: int | None = None,
+    ) -> None:
+        self.binary_record = binary_record
+        self.message = message
+        self.status = status
+        super().__init__(message)
 
 
 @dataclass

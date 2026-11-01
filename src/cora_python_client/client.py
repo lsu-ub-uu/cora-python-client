@@ -3,9 +3,11 @@
 from xml.etree.ElementTree import Element
 import threading
 import time
+from typing import Literal
 
 import requests
 from cora_python_client import _validate_record
+from cora_python_client import _upload_binary
 
 from cora_python_client.auth.app_token_client import AppTokenClient
 from cora_python_client.record import Record
@@ -99,10 +101,27 @@ class CoraClient:
         _delete_record.delete_record(record, self.auth_token)
 
     def upload_binary(
-        self, binary_record: Element, *, file_name: str, data: bytes
-    ) -> None:
-        """Upload file bytes using the binary record's upload action link."""
-        raise NotImplementedError
+        self,
+        *,
+        visibility: Literal["published", "unpublished"],
+        host_record_type: str,
+        host_record_id: str,
+        original_file_name: str,
+        data: bytes,
+    ) -> Record:
+        """Create a binary record, upload its data, and return the binary record.
+
+        Upload failures expose the created record on UploadError.binary_record.
+        """
+        return _upload_binary.upload_binary(
+            self.base_url,
+            visibility,
+            host_record_type,
+            host_record_id,
+            original_file_name,
+            data,
+            self.auth_token,
+        )
 
     def validate_record(self, data_group: Element, *, record_type: str) -> None:
         """Validate a data group, returning None or raising ValidationError.
