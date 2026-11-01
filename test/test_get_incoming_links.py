@@ -10,6 +10,8 @@ from cora_python_client import (
     CoraHTTPError,
     NotFoundError,
     Record,
+    RecordList,
+    RecordToRecordLink,
     TransportError,
 )
 
@@ -18,13 +20,37 @@ record_xml = f"""<record>
     <data><someGroup><recordInfo><id>someId</id></recordInfo></someGroup></data>
     <actionLinks><incomingLinks><url>{incoming_links_url}</url></incomingLinks></actionLinks>
 </record>"""
-response_xml = """<recordList><data>
-    <recordToRecordLink><from><linkedRecordId>first</linkedRecordId></from></recordToRecordLink>
-    <recordToRecordLink><from><linkedRecordId>second</linkedRecordId></from></recordToRecordLink>
-</data></recordList>"""
+response_xml = """<recordList>
+    <fromNo>0</fromNo>
+    <toNo>2</toNo>
+    <totalNo>5</totalNo>
+    <data>
+    <recordToRecordLink>
+        <from>
+            <linkedRecordType>validationType</linkedRecordType>
+            <linkedRecordId>first</linkedRecordId>
+            <actionLinks><read><url>https://cora.example.org/first</url></read></actionLinks>
+        </from>
+        <to>
+            <linkedRecordType>recordType</linkedRecordType>
+            <linkedRecordId>someRecordType</linkedRecordId>
+        </to>
+    </recordToRecordLink>
+    <recordToRecordLink>
+        <from>
+            <linkedRecordType>validationType</linkedRecordType>
+            <linkedRecordId>second</linkedRecordId>
+        </from>
+        <to>
+            <linkedRecordType>recordType</linkedRecordType>
+            <linkedRecordId>someRecordType</linkedRecordId>
+        </to>
+    </recordToRecordLink>
+</data>
+</recordList>"""
 
 
-def test_get_incoming_links_without_auth_returns_link_elements(
+def test_get_incoming_links_without_auth_returns_record_list(
     requests_mock, cora_client
 ):
     requests_mock.get(
@@ -35,14 +61,25 @@ def test_get_incoming_links_without_auth_returns_link_elements(
 
     links = cora_client.get_incoming_links(Record(ET.fromstring(record_xml)))
 
-    assert [link.findtext("./from/linkedRecordId") for link in links] == [
-        "first",
-        "second",
+    assert isinstance(links, RecordList)
+    assert links.from_no == 0
+    assert links.to_no == 2
+    assert links.total_no == 5
+    assert all(isinstance(link, RecordToRecordLink) for link in links.records)
+    assert [link.from_record_id for link in links.records] == ["first", "second"]
+    assert [link.from_record_type for link in links.records] == [
+        "validationType",
+        "validationType",
     ]
+    assert [link.to_record_id for link in links.records] == [
+        "someRecordType",
+        "someRecordType",
+    ]
+    assert links.records[0].from_read_url == "https://cora.example.org/first"
     assert "authToken" not in requests_mock.last_request.headers
 
 
-def test_get_incoming_links_with_auth_returns_link_elements(
+def test_get_incoming_links_with_auth_returns_record_list(
     requests_mock, cora_client_authenticated
 ):
     requests_mock.get(
@@ -58,16 +95,28 @@ def test_get_incoming_links_with_auth_returns_link_elements(
         Record(ET.fromstring(record_xml))
     )
 
-    assert [link.findtext("./from/linkedRecordId") for link in links] == [
-        "first",
-        "second",
-    ]
+    assert isinstance(links, RecordList)
+    assert [link.from_record_id for link in links.records] == ["first", "second"]
 
 
 def test_get_incoming_links_returns_empty_list(requests_mock, cora_client):
-    requests_mock.get(incoming_links_url, text="<recordList><data /></recordList>")
+    requests_mock.get(
+        incoming_links_url,
+        text="""<recordList>
+            <fromNo>0</fromNo>
+            <toNo>0</toNo>
+            <totalNo>0</totalNo>
+            <data />
+        </recordList>""",
+    )
 
-    assert cora_client.get_incoming_links(Record(ET.fromstring(record_xml))) == []
+    result = cora_client.get_incoming_links(Record(ET.fromstring(record_xml)))
+
+    assert isinstance(result, RecordList)
+    assert result.from_no == 0
+    assert result.to_no == 0
+    assert result.total_no == 0
+    assert result.records == []
 
 
 @pytest.mark.parametrize(

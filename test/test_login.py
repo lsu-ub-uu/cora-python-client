@@ -56,7 +56,7 @@ def test_login_authenticates_record_requests(requests_mock, status_code, login_u
     client = CoraClient(base_url="https://cora.example.org", login_url=login_url)
 
     try:
-        client.login(login_id="user@example.org", app_token="app-token")
+        client.login_with_app_token(login_id="user@example.org", app_token="app-token")
         record = client.get_record(record_type="example", record_id="123")
 
         assert login_request.last_request.text == "user@example.org\napp-token"
@@ -82,7 +82,7 @@ def test_login_raises_login_error_for_rejected_credentials(requests_mock):
     client = CoraClient(base_url="https://cora.example.org")
 
     with pytest.raises(LoginError) as error:
-        client.login(login_id="user@example.org", app_token="invalid")
+        client.login_with_app_token(login_id="user@example.org", app_token="invalid")
 
     assert isinstance(error.value.original_exception, LoginError)
 
@@ -94,7 +94,7 @@ def test_login_preserves_connection_failure(requests_mock):
     client = CoraClient(base_url="https://cora.example.org")
 
     with pytest.raises(LoginError) as error:
-        client.login(login_id="user@example.org", app_token="app-token")
+        client.login_with_app_token(login_id="user@example.org", app_token="app-token")
 
     assert error.value.original_exception is connection_error
     assert error.value.__cause__ is connection_error

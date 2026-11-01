@@ -24,15 +24,16 @@ from cora_python_client.auth.app_token_client import AppTokenClient
 from cora_python_client.auth.login_error import LoginError
 from cora_python_client.record import Record
 from cora_python_client.record_list import RecordList
+from cora_python_client.record_to_record_link import RecordToRecordLink
 
 logger = logging.getLogger(__name__)
 
 
 class CoraClient:
-    """Client for Cora records and data groups."""
+    """Client for Cora REST API."""
 
     def __init__(self, base_url: str, *, login_url: str | None = None) -> None:
-        """Connect to a deployment root and read its deployment metadata.
+        """Connect to a REST API root and read its deployment info.
 
         The deployment info endpoint is ``{base_url}/rest/``. Its app-token
         login URL is used unless ``login_url`` is explicitly supplied.
@@ -59,8 +60,10 @@ class CoraClient:
             else None
         )
 
-    def login(self, *, login_id: str, app_token: str | None = None) -> None:
-        """Authenticate with a token or a matching deployment example user.
+    def login_with_app_token(
+        self, *, login_id: str, app_token: str | None = None
+    ) -> None:
+        """Authenticate with an apptoken or a matching deployment example user.
 
         If no app token is provided, the method will attempt to find
         a matching example user in the deployment info.
@@ -91,7 +94,7 @@ class CoraClient:
         )
 
     def get_record(self, *, record_type: str, record_id: str) -> Record:
-        """Return a record including its data group and action links.
+        """Read a single record.
 
         Missing records use NotFoundError.
         """
@@ -99,15 +102,17 @@ class CoraClient:
             self.base_url, record_type, record_id, self.auth_token
         )
 
-    def get_incoming_links(self, record: Record) -> list[Element]:
-        """Return the record links that point to this record."""
+    def get_incoming_links(self, record: Record) -> RecordList[RecordToRecordLink]:
+        """Return incoming record links and their pagination metadata."""
         return _get_incoming_links.get_incoming_links(record, self.auth_token)
 
-    def list_records(self, *, record_type: str) -> RecordList:
+    def list_records(self, *, record_type: str) -> RecordList[Record]:
         """Return a page of records and its pagination metadata."""
         return _list_records.list_records(self.base_url, record_type, self.auth_token)
 
-    def search_records(self, *, search_id: str, search_data: Element) -> RecordList:
+    def search_records(
+        self, *, search_id: str, search_data: Element
+    ) -> RecordList[Record]:
         """Search using a Cora search ID and an XML search data group.
 
         Return matching records and their pagination metadata.

@@ -26,7 +26,7 @@ def search_records(
     search_id: str,
     search_data: Element,
     auth_token: str | None = None,
-) -> RecordList:
+) -> RecordList[Record]:
     headers = {"Accept": "application/vnd.cora.recordList+xml"}
     if auth_token is not None:
         headers["authToken"] = auth_token

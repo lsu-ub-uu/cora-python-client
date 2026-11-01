@@ -1,7 +1,5 @@
 import requests
 from xml.etree import ElementTree as ET
-from xml.etree.ElementTree import Element
-
 from cora_python_client.errors import (
     AuthenticationError,
     AuthorizationError,
@@ -11,6 +9,8 @@ from cora_python_client.errors import (
     TransportError,
 )
 from cora_python_client.record import Record
+from cora_python_client.record_list import RecordList
+from cora_python_client.record_to_record_link import RecordToRecordLink
 
 error_types = {
     401: AuthenticationError,
@@ -20,7 +20,9 @@ error_types = {
 }
 
 
-def get_incoming_links(record: Record, auth_token: str | None = None) -> list[Element]:
+def get_incoming_links(
+    record: Record, auth_token: str | None = None
+) -> RecordList[RecordToRecordLink]:
     incoming_links_url = record.incoming_links_url
     if incoming_links_url is None:
         raise ValueError("Incoming links URL not found in record")
@@ -39,4 +41,12 @@ def get_incoming_links(record: Record, auth_token: str | None = None) -> list[El
         raise error_type(code=response.status_code, message=response.text)
 
     response_data = ET.fromstring(response.text)
-    return response_data.findall("./data/recordToRecordLink")
+    return RecordList(
+        from_no=int(response_data.findtext("./fromNo", "")),
+        to_no=int(response_data.findtext("./toNo", "")),
+        total_no=int(response_data.findtext("./totalNo", "")),
+        records=[
+            RecordToRecordLink(link)
+            for link in response_data.findall("./data/recordToRecordLink")
+        ],
+    )

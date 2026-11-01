@@ -21,7 +21,7 @@ error_types = {
 
 def list_records(
     base_url: str, record_type: str, auth_token: str | None = None
-) -> RecordList:
+) -> RecordList[Record]:
     headers = {"Accept": "application/vnd.cora.recordList+xml"}
     if auth_token is not None:
         headers["authToken"] = auth_token

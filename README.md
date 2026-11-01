@@ -116,7 +116,9 @@ element inside `data` is a **data group**:
 - `delete_record(record)` accepts a `Record`, follows its delete action link,
   and returns `None` on success. A missing delete URL raises `ValueError`.
 - `get_incoming_links(record)` follows the record's incoming-links action link
-  and returns the `recordToRecordLink` XML elements.
+  and returns a `RecordList[RecordToRecordLink]` with pagination metadata. Each
+  link exposes `from_record_type`, `from_record_id`, optional `from_read_url`,
+  `to_record_type`, and `to_record_id`, along with its original XML.
 - `upload_binary(*, visibility, host_record_type, host_record_id,
 original_file_name, data)` creates a generic binary record, computes its
   expected file size and SHA-512 checksum, uploads the bytes, and returns the

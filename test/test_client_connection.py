@@ -103,7 +103,7 @@ def test_login_uses_matching_example_user_when_token_omitted(requests_mock):
     client = CoraClient(base_url="https://cora.example.org")
 
     try:
-        client.login(login_id="example@diva.org")
+        client.login_with_app_token(login_id="example@diva.org")
 
         assert login_request.last_request.text == (
             "example@diva.org\nexample-app-token"
@@ -119,6 +119,6 @@ def test_login_does_not_match_non_app_token_example_user(requests_mock):
     client = CoraClient(base_url="https://cora.example.org")
 
     with pytest.raises(LoginError, match="No application token provided"):
-        client.login(login_id="password-user@diva.org")
+        client.login_with_app_token(login_id="password-user@diva.org")
 
     assert requests_mock.call_count == 1
