@@ -8,18 +8,7 @@ from xml.etree.ElementTree import Element
 
 import requests
 
-from cora_python_client.operations import (
-    _create_record,
-    _delete_record,
-    _get_deployment_info,
-    _get_incoming_links,
-    _get_record,
-    _list_records,
-    _search_records,
-    _update_record,
-    _upload_binary,
-    _validate_record,
-)
+from cora_python_client import operations
 from cora_python_client.auth.app_token_client import AppTokenClient
 from cora_python_client.auth.login_error import LoginError
 from cora_python_client import Record, RecordList, RecordToRecordLink
@@ -37,7 +26,7 @@ class CoraClient:
         login URL is used unless ``login_url`` is explicitly supplied.
         """
         self.base_url = base_url.rstrip("/")
-        self.deployment_info: dict[str, Any] = _get_deployment_info.get_deployment_info(
+        self.deployment_info: dict[str, Any] = operations.get_deployment_info(
             self.base_url
         )
         deployment_login_url = self.deployment_info.get("urls", {}).get("appTokenLogin")
@@ -96,17 +85,17 @@ class CoraClient:
 
         Missing records use NotFoundError.
         """
-        return _get_record.get_record(
+        return operations.get_record(
             self.base_url, record_type, record_id, self.auth_token
         )
 
     def get_incoming_links(self, record: Record) -> RecordList[RecordToRecordLink]:
         """Return incoming record links and their pagination metadata."""
-        return _get_incoming_links.get_incoming_links(record, self.auth_token)
+        return operations.get_incoming_links(record, self.auth_token)
 
     def list_records(self, *, record_type: str) -> RecordList[Record]:
         """Return a page of records and its pagination metadata."""
-        return _list_records.list_records(self.base_url, record_type, self.auth_token)
+        return operations.list_records(self.base_url, record_type, self.auth_token)
 
     def search_records(
         self, *, search_id: str, search_data: Element
@@ -115,7 +104,7 @@ class CoraClient:
 
         Return matching records and their pagination metadata.
         """
-        return _search_records.search_records(
+        return operations.search_records(
             self.base_url, search_id, search_data, self.auth_token
         )
 
@@ -124,7 +113,7 @@ class CoraClient:
 
         Conflicts use ConflictError.
         """
-        return _create_record.create_record(
+        return operations.create_record(
             self.base_url, data_group, record_type, self.auth_token
         )
 
@@ -133,14 +122,14 @@ class CoraClient:
 
         Edit the data group under record.xml's data element before calling this method.
         """
-        return _update_record.update_record(record, self.auth_token)
+        return operations.update_record(record, self.auth_token)
 
     def delete_record(self, record: Record) -> None:
         """Delete a record using its delete action link.
 
         Missing delete URLs use ValueError; missing records use NotFoundError.
         """
-        _delete_record.delete_record(record, self.auth_token)
+        operations.delete_record(record, self.auth_token)
 
     def upload_binary(
         self,
@@ -155,7 +144,7 @@ class CoraClient:
 
         Upload failures expose the created record on UploadError.binary_record.
         """
-        return _upload_binary.upload_binary(
+        return operations.upload_binary(
             self.base_url,
             visibility,
             host_record_type,
@@ -170,6 +159,6 @@ class CoraClient:
 
         Request failures are distinct from invalid data and use request errors.
         """
-        return _validate_record.validate_record(
+        return operations.validate_record(
             self.base_url, data_group, record_type, self.auth_token
         )

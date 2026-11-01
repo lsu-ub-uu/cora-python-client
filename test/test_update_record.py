@@ -39,22 +39,20 @@ def record_to_update():
     </record>"""))
 
 
-@pytest.mark.parametrize("client_fixture", ["cora_client", "cora_client_authenticated"])
-def test_update_record_successfully(
-    requests_mock, request, client_fixture, record_to_update
+def test_update_record_successfully_without_auth(
+    requests_mock, cora_client, record_to_update
 ):
-    client = request.getfixturevalue(client_fixture)
-    headers = {"Content-Type": content_type, "Accept": accept}
-    if client.auth_token is not None:
-        headers["authToken"] = client.auth_token
     requests_mock.post(
-        update_url, status_code=200, text=response_xml, request_headers=headers
+        update_url,
+        status_code=200,
+        text=response_xml,
+        request_headers={"Content-Type": content_type, "Accept": accept},
     )
     title = record_to_update.xml.find("./data/someGroup/title")
     assert title is not None
     title.text = "Changed title"
 
-    updated_record = client.update_record(record_to_update)
+    updated_record = cora_client.update_record(record_to_update)
 
     assert updated_record is not record_to_update
     assert updated_record.id == "someRecordId"
@@ -66,8 +64,40 @@ def test_update_record_successfully(
         ET.fromstring(body), "<someGroup><title>Changed title</title></someGroup>"
     )
     assert title.text == "Changed title"
-    assert ("authToken" in requests_mock.last_request.headers) == (
-        client.auth_token is not None
+    assert "authToken" not in requests_mock.last_request.headers
+
+
+def test_update_record_successfully_with_auth(
+    requests_mock, cora_client_authenticated, record_to_update
+):
+    requests_mock.post(
+        update_url,
+        status_code=200,
+        text=response_xml,
+        request_headers={
+            "Content-Type": content_type,
+            "Accept": accept,
+            "authToken": cora_client_authenticated.auth_token,
+        },
+    )
+    title = record_to_update.xml.find("./data/someGroup/title")
+    assert title is not None
+    title.text = "Changed title"
+
+    updated_record = cora_client_authenticated.update_record(record_to_update)
+
+    assert updated_record is not record_to_update
+    assert updated_record.id == "someRecordId"
+    assert updated_record.type == "someRecordType"
+    assert_equal_for_xml_and_xml_string(updated_record.xml, response_xml)
+    body = requests_mock.last_request.body
+    assert body.startswith(b"<?xml")
+    assert_equal_for_xml_and_xml_string(
+        ET.fromstring(body), "<someGroup><title>Changed title</title></someGroup>"
+    )
+    assert title.text == "Changed title"
+    assert requests_mock.last_request.headers["authToken"] == (
+        cora_client_authenticated.auth_token
     )
 
 
