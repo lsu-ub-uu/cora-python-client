@@ -131,7 +131,7 @@ class CoraClient:
         """
         operations.delete_record(record, self.auth_token)
 
-    def upload_binary(
+    def create_and_upload_binary(
         self,
         *,
         visibility: Literal["published", "unpublished"],

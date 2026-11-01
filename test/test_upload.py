@@ -33,7 +33,7 @@ def test_upload_creates_binary_record_then_uploads_data(
         request_headers={"authToken": cora_client_authenticated.auth_token},
     )
 
-    binary_record = cora_client_authenticated.upload_binary(
+    binary_record = cora_client_authenticated.create_and_upload_binary(
         visibility="published",
         host_record_type="diva-oldRecord",
         host_record_id="oldRecordId",
@@ -73,7 +73,7 @@ def test_upload_rejects_unsupported_visibility_without_requests(
     with pytest.raises(
         ValueError, match="visibility must be 'published' or 'unpublished'"
     ):
-        cora_client.upload_binary(
+        cora_client.create_and_upload_binary(
             visibility="private",
             host_record_type="diva-oldRecord",
             host_record_id="oldRecordId",
