@@ -8,6 +8,7 @@ from typing import Literal
 import requests
 from cora_python_client import _validate_record
 from cora_python_client import _upload_binary
+from cora_python_client import _get_incoming_links
 
 from cora_python_client.auth.app_token_client import AppTokenClient
 from cora_python_client.record import Record
@@ -63,6 +64,10 @@ class CoraClient:
         return _get_record.get_record(
             self.base_url, record_type, record_id, self.auth_token
         )
+
+    def get_incoming_links(self, record: Record) -> list[Element]:
+        """Return the record links that point to this record."""
+        return _get_incoming_links.get_incoming_links(record, self.auth_token)
 
     def list_records(self, *, record_type: str) -> list[Record]:
         """Return complete records of the requested type, or an empty list."""
