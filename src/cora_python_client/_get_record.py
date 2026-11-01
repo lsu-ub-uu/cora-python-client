@@ -10,9 +10,16 @@ from cora_python_client.errors import (
     TransportError,
 )
 
+error_types = {
+    401: AuthenticationError,
+    403: AuthorizationError,
+    404: NotFoundError,
+    409: ConflictError,
+}
 
-def get_record(
-    base_url: str, record_type: str, record_id: str, *, auth_token: str | None = None
+
+def _get_record(
+    base_url: str, record_type: str, record_id: str, auth_token: str | None = None
 ) -> Record:
     headers = {"Accept": "application/vnd.cora.record+xml"}
     if auth_token is not None:
@@ -26,12 +33,7 @@ def get_record(
         raise TransportError(str(error)) from error
 
     if response.status_code != 200:
-        error_type = {
-            401: AuthenticationError,
-            403: AuthorizationError,
-            404: NotFoundError,
-            409: ConflictError,
-        }.get(response.status_code, CoraHTTPError)
+        error_type = error_types.get(response.status_code, CoraHTTPError)
         raise error_type(code=response.status_code, message=response.text)
 
     return Record(ET.fromstring(response.text))

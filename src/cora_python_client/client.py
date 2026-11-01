@@ -8,7 +8,7 @@ import requests
 
 from cora_python_client.auth.app_token_client import AppTokenClient
 from cora_python_client.record import Record
-from cora_python_client.get_record import get_record
+from cora_python_client._get_record import _get_record
 
 
 class CoraClient:
@@ -49,9 +49,7 @@ class CoraClient:
 
         Missing records use NotFoundError.
         """
-        return get_record(
-            self.base_url, record_type, record_id, auth_token=self.auth_token
-        )
+        return _get_record(self.base_url, record_type, record_id, self.auth_token)
 
     def list_records(self, *, record_type: str) -> list[Element]:
         """Return records of the requested type."""
