@@ -55,7 +55,7 @@ def test_list_records_returns_records_successfully_without_auth(
     requests_mock, cora_client
 ):
     requests_mock.get(
-        f"{cora_client.base_url}/record/someRecordType",
+        f"{cora_client.rest_url}/record/someRecordType",
         text=mock_response_data,
         request_headers={"Accept": "application/vnd.cora.recordList+xml"},
     )
@@ -100,7 +100,7 @@ def test_list_records_returns_records_successfully_with_auth(
     requests_mock, cora_client_authenticated
 ):
     requests_mock.get(
-        f"{cora_client_authenticated.base_url}/record/someRecordType",
+        f"{cora_client_authenticated.rest_url}/record/someRecordType",
         text=mock_response_data,
         request_headers={
             "Accept": "application/vnd.cora.recordList+xml",
@@ -125,7 +125,7 @@ def test_list_records_returns_records_successfully_with_auth(
 
 def test_list_records_returns_empty_list(requests_mock, cora_client):
     requests_mock.get(
-        f"{cora_client.base_url}/record/someRecordType",
+        f"{cora_client.rest_url}/record/someRecordType",
         text="""<recordList>
             <fromNo>0</fromNo>
             <toNo>0</toNo>
@@ -158,7 +158,7 @@ def test_list_records_raises_error_for_unsuccessful_http_status(
     requests_mock, status_code, error_type, cora_client
 ):
     requests_mock.get(
-        f"{cora_client.base_url}/record/someRecordType",
+        f"{cora_client.rest_url}/record/someRecordType",
         status_code=status_code,
         text="Some error message",
     )
@@ -174,7 +174,7 @@ def test_list_records_raises_http_error_with_empty_response_body(
     requests_mock, cora_client
 ):
     requests_mock.get(
-        f"{cora_client.base_url}/record/someRecordType",
+        f"{cora_client.rest_url}/record/someRecordType",
         status_code=500,
         text="",
     )
@@ -195,7 +195,7 @@ def test_list_records_raises_transport_error_for_request_failure(
 ):
     request_error = request_error_type("Request failed")
     requests_mock.get(
-        f"{cora_client.base_url}/record/someRecordType",
+        f"{cora_client.rest_url}/record/someRecordType",
         exc=request_error,
     )
 

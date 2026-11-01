@@ -20,14 +20,15 @@ class CoraClient:
     """Client for Cora REST API."""
 
     def __init__(self, base_url: str, *, login_url: str | None = None) -> None:
-        """Connect to a REST API root and read its deployment info.
+        """Connect to a deployment root and read its deployment info.
 
-        The deployment info endpoint is ``{base_url}/rest/``. Its app-token
-        login URL is used unless ``login_url`` is explicitly supplied.
+        The REST API root is ``{base_url}/rest``. Its app-token login URL is
+        used unless ``login_url`` is explicitly supplied.
         """
         self.base_url = base_url.rstrip("/")
+        self.rest_url = f"{self.base_url}/rest"
         self.deployment_info: dict[str, Any] = operations.get_deployment_info(
-            self.base_url
+            self.rest_url
         )
         deployment_login_url = self.deployment_info.get("urls", {}).get("appTokenLogin")
         self.login_url = login_url or deployment_login_url or f"{self.base_url}/login"
@@ -86,7 +87,7 @@ class CoraClient:
         Missing records use NotFoundError.
         """
         return operations.get_record(
-            self.base_url, record_type, record_id, self.auth_token
+            self.rest_url, record_type, record_id, self.auth_token
         )
 
     def get_incoming_links(self, record: Record) -> RecordList[RecordToRecordLink]:
@@ -95,7 +96,7 @@ class CoraClient:
 
     def list_records(self, *, record_type: str) -> RecordList[Record]:
         """Return a page of records and its pagination metadata."""
-        return operations.list_records(self.base_url, record_type, self.auth_token)
+        return operations.list_records(self.rest_url, record_type, self.auth_token)
 
     def search_records(
         self, *, search_id: str, search_data: Element
@@ -105,7 +106,7 @@ class CoraClient:
         Return matching records and their pagination metadata.
         """
         return operations.search_records(
-            self.base_url, search_id, search_data, self.auth_token
+            self.rest_url, search_id, search_data, self.auth_token
         )
 
     def create_record(self, data_group: Element, *, record_type: str) -> Record:
@@ -114,7 +115,7 @@ class CoraClient:
         Conflicts use ConflictError.
         """
         return operations.create_record(
-            self.base_url, data_group, record_type, self.auth_token
+            self.rest_url, data_group, record_type, self.auth_token
         )
 
     def update_record(self, record: Record) -> Record:
@@ -145,7 +146,7 @@ class CoraClient:
         Upload failures expose the created record on UploadError.binary_record.
         """
         return operations.upload_binary(
-            self.base_url,
+            self.rest_url,
             visibility,
             host_record_type,
             host_record_id,
@@ -160,5 +161,5 @@ class CoraClient:
         Request failures are distinct from invalid data and use request errors.
         """
         return operations.validate_record(
-            self.base_url, data_group, record_type, self.auth_token
+            self.rest_url, data_group, record_type, self.auth_token
         )

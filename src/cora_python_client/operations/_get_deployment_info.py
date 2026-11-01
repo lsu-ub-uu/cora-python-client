@@ -19,10 +19,10 @@ error_types = {
 }
 
 
-def get_deployment_info(base_url: str) -> dict[str, Any]:
+def get_deployment_info(rest_url: str) -> dict[str, Any]:
     headers = {"Accept": "application/vnd.cora.deploymentInfo+json"}
     try:
-        response = requests.get(f"{base_url.rstrip('/')}/rest/", headers=headers)
+        response = requests.get(f"{rest_url.rstrip('/')}/", headers=headers)
     except requests.RequestException as error:
         raise TransportError(str(error)) from error
 

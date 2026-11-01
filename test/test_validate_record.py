@@ -18,7 +18,7 @@ from test.test_helper import assert_equal_for_xml_and_xml_string
 def test_validate_record_successfully_without_auth(requests_mock, cora_client):
     data_group = ET.fromstring("<someGroup><title>Some title</title></someGroup>")
     requests_mock.post(
-        f"{cora_client.base_url}/record/workOrder",
+        f"{cora_client.rest_url}/record/workOrder",
         text="<record><data><validationResult><valid>true</valid></validationResult></data></record>",
         request_headers={
             "Content-Type": "application/vnd.cora.workorder+xml",
@@ -55,7 +55,7 @@ def test_validate_record_successfully_with_auth(
 ):
     data_group = ET.fromstring("<someGroup />")
     requests_mock.post(
-        f"{cora_client_authenticated.base_url}/record/workOrder",
+        f"{cora_client_authenticated.rest_url}/record/workOrder",
         text="<record><data><validationResult><valid>true</valid></validationResult></data></record>",
         request_headers={
             "Content-Type": "application/vnd.cora.workorder+xml",
@@ -75,7 +75,7 @@ def test_validate_record_successfully_with_auth(
 def test_validate_record_raises_multiple_validation_errors(requests_mock, cora_client):
     data_group = ET.fromstring("<someGroup />")
     requests_mock.post(
-        f"{cora_client.base_url}/record/workOrder",
+        f"{cora_client.rest_url}/record/workOrder",
         text="""<record><data><validationResult>
             <valid>false</valid>
             <errorMessages>
@@ -99,7 +99,7 @@ def test_validate_record_raises_validation_error_without_messages(
 ):
     data_group = ET.fromstring("<someGroup />")
     requests_mock.post(
-        f"{cora_client.base_url}/record/workOrder",
+        f"{cora_client.rest_url}/record/workOrder",
         text="<record><valid>false</valid></record>",
     )
 
@@ -115,7 +115,7 @@ def test_validate_record_serializes_unicode_as_utf8(requests_mock, cora_client):
         "<someGroup><title>\u00c5ngstr\u00f6m</title></someGroup>"
     )
     requests_mock.post(
-        f"{cora_client.base_url}/record/workOrder",
+        f"{cora_client.rest_url}/record/workOrder",
         text="<record><valid>true</valid></record>",
     )
 
@@ -143,7 +143,7 @@ def test_validate_record_raises_http_error(
 ):
     data_group = ET.fromstring("<someGroup />")
     requests_mock.post(
-        f"{cora_client.base_url}/record/workOrder",
+        f"{cora_client.rest_url}/record/workOrder",
         status_code=status_code,
         text="Some error message",
     )
@@ -164,7 +164,7 @@ def test_validate_record_raises_transport_error(
 ):
     data_group = ET.fromstring("<someGroup />")
     request_error = request_error_type("Request failed")
-    requests_mock.post(f"{cora_client.base_url}/record/workOrder", exc=request_error)
+    requests_mock.post(f"{cora_client.rest_url}/record/workOrder", exc=request_error)
 
     with pytest.raises(TransportError) as error:
         cora_client.validate_record(data_group, record_type="someRecordType")
@@ -176,7 +176,7 @@ def test_validate_record_rejects_response_without_validation_result(
     requests_mock, cora_client
 ):
     data_group = ET.fromstring("<someGroup />")
-    requests_mock.post(f"{cora_client.base_url}/record/workOrder", text="<record />")
+    requests_mock.post(f"{cora_client.rest_url}/record/workOrder", text="<record />")
 
     with pytest.raises(ValueError, match="Validation result not found in response"):
         cora_client.validate_record(data_group, record_type="someRecordType")
@@ -185,7 +185,7 @@ def test_validate_record_rejects_response_without_validation_result(
 def test_validate_record_raises_http_error_with_empty_body(requests_mock, cora_client):
     data_group = ET.fromstring("<someGroup />")
     requests_mock.post(
-        f"{cora_client.base_url}/record/workOrder", status_code=500, text=""
+        f"{cora_client.rest_url}/record/workOrder", status_code=500, text=""
     )
 
     with pytest.raises(CoraHTTPError) as error:

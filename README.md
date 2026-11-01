@@ -53,11 +53,12 @@ deployment example user as described below.
 `base_url` denotes the deployment root, including any deployment path prefix,
 not the record API endpoint. The endpoints are:
 
-- Record API: `{base_url}/record/`
-- Deployment info: `{base_url}/rest/`
+- REST API root (`client.rest_url`): `{base_url}/rest`
+- Record API: `{client.rest_url}/record/`
+- Deployment info: `{client.rest_url}/`
 - Application-token login: deployment-provided `urls.appTokenLogin`
 
-Construction requests deployment information from `{base_url}/rest/` using
+Construction requests deployment information from `{client.rest_url}/` using
 `application/vnd.cora.deploymentInfo+json`. This verifies that the API is
 reachable and logs the deployment name, application version, and URL. The
 deployment's `urls.appTokenLogin` value is the default login endpoint; if it is

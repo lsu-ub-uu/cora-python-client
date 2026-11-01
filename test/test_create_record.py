@@ -26,7 +26,7 @@ response_xml = """<record>
 def test_create_record_successfully_without_auth(requests_mock, cora_client):
     data_group = ET.fromstring("<someGroup><title>Created title</title></someGroup>")
     requests_mock.post(
-        f"{cora_client.base_url}/record/someRecordType",
+        f"{cora_client.rest_url}/record/someRecordType",
         status_code=201,
         text=response_xml,
         request_headers={
@@ -52,7 +52,7 @@ def test_create_record_successfully_without_auth(requests_mock, cora_client):
 def test_create_record_successfully_with_auth(requests_mock, cora_client_authenticated):
     data_group = ET.fromstring("<someGroup><title>Created title</title></someGroup>")
     requests_mock.post(
-        f"{cora_client_authenticated.base_url}/record/someRecordType",
+        f"{cora_client_authenticated.rest_url}/record/someRecordType",
         status_code=201,
         text=response_xml,
         request_headers={
@@ -82,7 +82,7 @@ def test_create_record_serializes_unicode_as_utf8(requests_mock, cora_client):
         "<someGroup><title>\u00c5ngstr\u00f6m</title></someGroup>"
     )
     requests_mock.post(
-        f"{cora_client.base_url}/record/someRecordType",
+        f"{cora_client.rest_url}/record/someRecordType",
         status_code=201,
         text=response_xml,
     )
@@ -110,7 +110,7 @@ def test_create_record_raises_http_error(
 ):
     data_group = ET.fromstring("<someGroup><title>Created title</title></someGroup>")
     requests_mock.post(
-        f"{cora_client.base_url}/record/someRecordType",
+        f"{cora_client.rest_url}/record/someRecordType",
         status_code=status_code,
         text="Some error message",
     )
@@ -126,7 +126,7 @@ def test_create_record_raises_http_error(
 def test_create_record_raises_http_error_with_empty_body(requests_mock, cora_client):
     data_group = ET.fromstring("<someGroup><title>Created title</title></someGroup>")
     requests_mock.post(
-        f"{cora_client.base_url}/record/someRecordType", status_code=500, text=""
+        f"{cora_client.rest_url}/record/someRecordType", status_code=500, text=""
     )
 
     with pytest.raises(CoraHTTPError) as error:
@@ -146,7 +146,7 @@ def test_create_record_raises_transport_error(
     data_group = ET.fromstring("<someGroup><title>Created title</title></someGroup>")
     request_error = request_error_type("Request failed")
     requests_mock.post(
-        f"{cora_client.base_url}/record/someRecordType", exc=request_error
+        f"{cora_client.rest_url}/record/someRecordType", exc=request_error
     )
 
     with pytest.raises(TransportError) as error:

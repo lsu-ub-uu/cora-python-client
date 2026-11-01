@@ -50,7 +50,7 @@ def test_login_authenticates_record_requests(requests_mock, status_code, login_u
         },
     )
     record_request = requests_mock.get(
-        "https://cora.example.org/record/example/123",
+        "https://cora.example.org/rest/record/example/123",
         text="<record><data><example><recordInfo><id>123</id></recordInfo></example></data></record>",
     )
     client = CoraClient(base_url="https://cora.example.org", login_url=login_url)

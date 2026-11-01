@@ -12,7 +12,7 @@ def test_upload_creates_binary_record_then_uploads_data(
     data = b"binary file contents"
     upload_url = "http://test.com/binary/someBinaryId/upload"
     requests_mock.post(
-        f"{cora_client_authenticated.base_url}/record/binary",
+        f"{cora_client_authenticated.rest_url}/record/binary",
         status_code=201,
         text=f"""<record>
             <data><binary><recordInfo>

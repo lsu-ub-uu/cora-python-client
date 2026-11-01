@@ -45,6 +45,8 @@ def test_constructor_fetches_and_logs_deployment_info(requests_mock, caplog):
     client = CoraClient(base_url="https://cora.example.org")
 
     assert deployment_request.called
+    assert client.base_url == "https://cora.example.org"
+    assert client.rest_url == "https://cora.example.org/rest"
     assert client.deployment_info == deployment_info
     assert client.login_url == app_token_login_url
     assert (

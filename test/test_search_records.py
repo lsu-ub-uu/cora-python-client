@@ -9,7 +9,7 @@ def test_search_records_returns_records_and_pagination_metadata(
 ):
     search_data = ET.fromstring("<search><include /></search>")
     requests_mock.get(
-        f"{cora_client.base_url}/searchResult/someSearch",
+        f"{cora_client.rest_url}/searchResult/someSearch",
         text="""<dataList>
             <fromNo>0</fromNo>
             <toNo>1</toNo>
