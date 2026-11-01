@@ -8,7 +8,7 @@ import requests
 
 from cora_python_client.auth.app_token_client import AppTokenClient
 from cora_python_client.record import Record
-from cora_python_client._get_record import _get_record
+from cora_python_client import _get_record, _list_records, _delete_record
 
 
 class CoraClient:
@@ -49,11 +49,13 @@ class CoraClient:
 
         Missing records use NotFoundError.
         """
-        return _get_record(self.base_url, record_type, record_id, self.auth_token)
+        return _get_record.get_record(
+            self.base_url, record_type, record_id, self.auth_token
+        )
 
-    def list_records(self, *, record_type: str) -> list[Element]:
-        """Return records of the requested type."""
-        raise NotImplementedError
+    def list_records(self, *, record_type: str) -> list[Record]:
+        """Return complete records of the requested type, or an empty list."""
+        return _list_records.list_records(self.base_url, record_type, self.auth_token)
 
     def search_records(self, *, search_id: str, search_data: Element) -> list[Element]:
         """Search using a Cora search ID and an XML search data group.
@@ -76,9 +78,12 @@ class CoraClient:
         """
         raise NotImplementedError
 
-    def delete_record(self, *, record_type: str, record_id: str) -> None:
-        """Delete a record by type and ID; missing records use NotFoundError."""
-        raise NotImplementedError
+    def delete_record(self, record: Record) -> None:
+        """Delete a record using its delete action link.
+
+        Missing delete URLs use ValueError; missing records use NotFoundError.
+        """
+        _delete_record.delete_record(record, self.auth_token)
 
     def upload_binary(
         self, binary_record: Element, *, file_name: str, data: bytes

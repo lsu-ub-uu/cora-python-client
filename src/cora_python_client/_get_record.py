@@ -18,7 +18,7 @@ error_types = {
 }
 
 
-def _get_record(
+def get_record(
     base_url: str, record_type: str, record_id: str, auth_token: str | None = None
 ) -> Record:
     headers = {"Accept": "application/vnd.cora.record+xml"}

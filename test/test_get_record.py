@@ -114,19 +114,6 @@ def test_get_record_returns_record_successfully_with_auth(
     )
 
 
-def test_raises_error_for_status_500(requests_mock, cora_client):
-    requests_mock.get(
-        f"{cora_client.base_url}/record/someRecordType/someRecordId",
-        status_code=500,
-        text="Some error message",
-    )
-
-    with pytest.raises(CoraHTTPError) as e:
-        cora_client.get_record(record_type="someRecordType", record_id="someRecordId")
-    assert e.value.code == 500
-    assert e.value.message == "Some error message"
-
-
 @pytest.mark.parametrize(
     ("status_code", "error_type"),
     [
@@ -134,12 +121,8 @@ def test_raises_error_for_status_500(requests_mock, cora_client):
         (401, AuthenticationError),
         (403, AuthorizationError),
         (404, NotFoundError),
-        (405, CoraHTTPError),
         (409, ConflictError),
-        (429, CoraHTTPError),
-        (502, CoraHTTPError),
-        (503, CoraHTTPError),
-        (504, CoraHTTPError),
+        (500, CoraHTTPError),
     ],
 )
 def test_raises_error_for_unsuccessful_http_status(

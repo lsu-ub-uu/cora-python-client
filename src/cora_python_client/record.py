@@ -23,3 +23,19 @@ class Record:
         if record_type is None:
             raise ValueError("Record XML is missing its type")
         return record_type
+
+    @property
+    def read_url(self) -> str | None:
+        return self.xml.findtext("./actionLinks/read/url") or None
+
+    @property
+    def update_url(self) -> str | None:
+        return self.xml.findtext("./actionLinks/update/url") or None
+
+    @property
+    def delete_url(self) -> str | None:
+        return self.xml.findtext("./actionLinks/delete/url") or None
+
+    @property
+    def incoming_links_url(self) -> str | None:
+        return self.xml.findtext("./actionLinks/incomingLinks/url") or None

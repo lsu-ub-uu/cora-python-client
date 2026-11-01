@@ -5,7 +5,8 @@ A standalone Python client for Cora, targeting Python 3.11+.
 The distribution is named `cora-python-client`; the Python import package is
 `cora_python_client`. XML is the supported format.
 XML records and data groups use `xml.etree.ElementTree.Element`.
-Get and update use a `Record` dataclass with `id: str` and `xml: Element` fields.
+Get, list, and update use a `Record` dataclass with `id` and `type` properties
+and an `xml: Element` field.
 
 ## Development
 
@@ -85,17 +86,23 @@ element inside `data` is a **data group**:
 ```
 
 - `get_record(*, record_type, record_id)` returns a `Record` with its ID and complete XML record.
-- `list_records(*, record_type)` returns a list of records.
+- `list_records(*, record_type)` returns a `list[Record]` in response order,
+  including each record's complete XML and action links, or an empty list.
 - `search_records(*, search_id, search_data)` accepts a Cora search ID and an XML
   search data group, returning matching records or an empty list.
 - `create_record(data_group, *, record_type)` accepts a data group and returns a record.
 - `update_record(record)` accepts a `Record` and returns the updated `Record`.
-- `delete_record(*, record_type, record_id)` returns `None` on success.
+- `delete_record(record)` accepts a `Record`, follows its delete action link,
+  and returns `None` on success. A missing delete URL raises `ValueError`.
 - `upload_binary(binary_record, *, file_name, data)` accepts a binary record and file bytes, returning `None`.
 - `validate_record(data_group, *, record_type)` returns `None` for valid data and raises `ValidationError` for invalid data.
 
 Retain the record's action links when editing its data group. Create has no retry
 parameters or automatic retries.
+
+`Record` exposes `read_url`, `update_url`, `delete_url`, and `incoming_links_url`
+properties. Each reads the current XML and returns `None` when its action-link
+URL is missing or empty. These properties do not perform HTTP requests.
 
 ### Errors
 
