@@ -90,15 +90,19 @@ element inside `data` is a **data group**:
   including each record's complete XML and action links, or an empty list.
 - `search_records(*, search_id, search_data)` accepts a Cora search ID and an XML
   search data group, returning matching records or an empty list.
-- `create_record(data_group, *, record_type)` accepts a data group and returns a record.
-- `update_record(record)` accepts a `Record` and returns the updated `Record`.
+- `create_record(data_group, *, record_type)` posts a UTF-8 XML data group and
+  returns the created `Record` on HTTP 201.
+- `update_record(record)` posts the record's data group using its update action
+  URL, `contentType`, and `accept`, and returns a new `Record` on HTTP 200.
+  Missing action metadata or a missing data group raises `ValueError` before
+  sending a request. The supplied record is not replaced or modified.
 - `delete_record(record)` accepts a `Record`, follows its delete action link,
   and returns `None` on success. A missing delete URL raises `ValueError`.
 - `upload_binary(binary_record, *, file_name, data)` accepts a binary record and file bytes, returning `None`.
 - `validate_record(data_group, *, record_type)` returns `None` for valid data and raises `ValidationError` for invalid data.
 
-Retain the record's action links when editing its data group. Create has no retry
-parameters or automatic retries.
+Retain the record's action links when editing its data group. Create and update
+have no retry parameters or automatic retries.
 
 `Record` exposes `read_url`, `update_url`, `delete_url`, and `incoming_links_url`
 properties. Each reads the current XML and returns `None` when its action-link

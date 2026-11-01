@@ -8,7 +8,13 @@ import requests
 
 from cora_python_client.auth.app_token_client import AppTokenClient
 from cora_python_client.record import Record
-from cora_python_client import _get_record, _list_records, _delete_record
+from cora_python_client import (
+    _get_record,
+    _list_records,
+    _delete_record,
+    _create_record,
+    _update_record,
+)
 
 
 class CoraClient:
@@ -64,19 +70,21 @@ class CoraClient:
         """
         raise NotImplementedError
 
-    def create_record(self, data_group: Element, *, record_type: str) -> Element:
+    def create_record(self, data_group: Element, *, record_type: str) -> Record:
         """Create from a data group and return the record, without automatic retries.
 
         Conflicts use ConflictError.
         """
-        raise NotImplementedError
+        return _create_record.create_record(
+            self.base_url, data_group, record_type, self.auth_token
+        )
 
     def update_record(self, record: Record) -> Record:
         """Update a record using its action links and return the updated record.
 
         Edit the data group under record.xml's data element before calling this method.
         """
-        raise NotImplementedError
+        return _update_record.update_record(record, self.auth_token)
 
     def delete_record(self, record: Record) -> None:
         """Delete a record using its delete action link.
