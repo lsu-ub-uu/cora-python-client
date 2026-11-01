@@ -120,7 +120,7 @@ def test_create_record_raises_http_error(
 
     assert error.value.code == status_code
     assert error.value.message == "Some error message"
-    assert requests_mock.call_count == 1
+    assert requests_mock.call_count == 2
 
 
 def test_create_record_raises_http_error_with_empty_body(requests_mock, cora_client):
@@ -153,4 +153,4 @@ def test_create_record_raises_transport_error(
         cora_client.create_record(data_group, record_type="someRecordType")
 
     assert error.value.__cause__ is request_error
-    assert requests_mock.call_count == 1
+    assert requests_mock.call_count == 2

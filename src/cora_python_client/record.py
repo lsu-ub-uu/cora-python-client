@@ -11,6 +11,13 @@ class Record:
     xml: Element
 
     @property
+    def data_group(self) -> Element:
+        data_group = self.xml.find("./data/*")
+        if data_group is None:
+            raise ValueError("Data group not found in record")
+        return data_group
+
+    @property
     def id(self) -> str:
         record_id = self.xml.findtext("./data/*/recordInfo/id")
         if record_id is None:

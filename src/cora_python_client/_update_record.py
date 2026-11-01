@@ -30,15 +30,13 @@ def update_record(record: Record, auth_token: str | None = None) -> Record:
     if not accept:
         raise ValueError("Accept not found in update action link")
 
-    data_group = record.xml.find("./data/*")
-    if data_group is None:
-        raise ValueError("Data group not found in record")
-
     headers = {"Content-Type": content_type, "Accept": accept}
     if auth_token is not None:
         headers["authToken"] = auth_token
 
-    request_body = ET.tostring(data_group, encoding="utf-8", xml_declaration=True)
+    request_body = ET.tostring(
+        record.data_group, encoding="utf-8", xml_declaration=True
+    )
     try:
         response = requests.post(request_url, headers=headers, data=request_body)
     except requests.RequestException as error:

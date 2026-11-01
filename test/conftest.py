@@ -5,17 +5,37 @@ import pytest
 from cora_python_client import CoraClient
 
 mock_base_url = "http://test.com"
+mock_deployment_info = {
+    "applicationName": "diva",
+    "deploymentName": "Test deployment",
+    "applicationVersion": "test-version",
+    "urls": {
+        "REST": f"{mock_base_url}/rest/",
+        "appTokenLogin": f"{mock_base_url}/login/rest/apptoken",
+    },
+    "exampleUsers": [],
+}
 
 
 @pytest.fixture
-def cora_client():
+def cora_client(requests_mock):
+    requests_mock.get(
+        f"{mock_base_url}/rest/",
+        json=mock_deployment_info,
+        request_headers={"Accept": "application/vnd.cora.deploymentInfo+json"},
+    )
     return CoraClient(base_url=mock_base_url)
 
 
 @pytest.fixture
 def cora_client_authenticated(requests_mock):
+    requests_mock.get(
+        f"{mock_base_url}/rest/",
+        json=mock_deployment_info,
+        request_headers={"Accept": "application/vnd.cora.deploymentInfo+json"},
+    )
     requests_mock.post(
-        f"{mock_base_url}/login",
+        f"{mock_base_url}/login/rest/apptoken",
         status_code=201,
         json={
             "authentication": {

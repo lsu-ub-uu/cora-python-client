@@ -14,13 +14,13 @@ from cora_python_client.errors import (
     ValidationError,
 )
 from cora_python_client.record import Record
-from cora_python_client.search_result import SearchResult
+from cora_python_client.record_list import RecordList
 
 __all__ = [
     "CoraClient",
     "LoginError",
     "Record",
-    "SearchResult",
+    "RecordList",
     "CoraError",
     "TransportError",
     "UploadError",

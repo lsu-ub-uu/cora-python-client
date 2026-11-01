@@ -134,4 +134,5 @@ def test_delete_record_raises_error_when_delete_url_is_missing(
     with pytest.raises(ValueError, match="Delete URL not found in action link"):
         cora_client.delete_record(record)
 
-    assert not requests_mock.called
+    assert requests_mock.call_count == 1
+    assert requests_mock.last_request.url == f"{cora_client.base_url}/rest/"

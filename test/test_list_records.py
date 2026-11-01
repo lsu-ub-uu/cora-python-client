@@ -7,12 +7,16 @@ from cora_python_client import (
     ConflictError,
     CoraHTTPError,
     NotFoundError,
+    RecordList,
     TransportError,
 )
 from test.test_helper import assert_equal_for_xml_and_xml_string
 
 mock_response_data = """<?xml version="1.0" encoding="UTF-8" ?>
 <recordList>
+    <fromNo>0</fromNo>
+    <toNo>2</toNo>
+    <totalNo>10</totalNo>
     <data>
         <record>
             <data>
@@ -56,13 +60,23 @@ def test_list_records_returns_records_successfully_without_auth(
         request_headers={"Accept": "application/vnd.cora.recordList+xml"},
     )
 
-    records = cora_client.list_records(record_type="someRecordType")
+    record_list = cora_client.list_records(record_type="someRecordType")
 
-    assert [record.id for record in records] == ["someRecordId", "anotherRecordId"]
-    assert [record.type for record in records] == ["someRecordType", "someRecordType"]
+    assert isinstance(record_list, RecordList)
+    assert record_list.from_no == 0
+    assert record_list.to_no == 2
+    assert record_list.total_no == 10
+    assert [record.id for record in record_list.records] == [
+        "someRecordId",
+        "anotherRecordId",
+    ]
+    assert [record.type for record in record_list.records] == [
+        "someRecordType",
+        "someRecordType",
+    ]
     assert "authToken" not in requests_mock.last_request.headers
     assert_equal_for_xml_and_xml_string(
-        records[0].xml,
+        record_list.records[0].xml,
         """<record>
             <data>
                 <someGroup>
@@ -94,19 +108,39 @@ def test_list_records_returns_records_successfully_with_auth(
         },
     )
 
-    records = cora_client_authenticated.list_records(record_type="someRecordType")
+    record_list = cora_client_authenticated.list_records(record_type="someRecordType")
 
-    assert [record.id for record in records] == ["someRecordId", "anotherRecordId"]
-    assert [record.type for record in records] == ["someRecordType", "someRecordType"]
+    assert record_list.from_no == 0
+    assert record_list.to_no == 2
+    assert record_list.total_no == 10
+    assert [record.id for record in record_list.records] == [
+        "someRecordId",
+        "anotherRecordId",
+    ]
+    assert [record.type for record in record_list.records] == [
+        "someRecordType",
+        "someRecordType",
+    ]
 
 
 def test_list_records_returns_empty_list(requests_mock, cora_client):
     requests_mock.get(
         f"{cora_client.base_url}/record/someRecordType",
-        text="<recordList><data /></recordList>",
+        text="""<recordList>
+            <fromNo>0</fromNo>
+            <toNo>0</toNo>
+            <totalNo>0</totalNo>
+            <data />
+        </recordList>""",
     )
 
-    assert cora_client.list_records(record_type="someRecordType") == []
+    record_list = cora_client.list_records(record_type="someRecordType")
+
+    assert isinstance(record_list, RecordList)
+    assert record_list.from_no == 0
+    assert record_list.to_no == 0
+    assert record_list.total_no == 0
+    assert record_list.records == []
 
 
 @pytest.mark.parametrize(

@@ -1,7 +1,7 @@
 import xml.etree.ElementTree as ET
 from urllib.parse import parse_qs, urlsplit
 
-from cora_python_client import SearchResult
+from cora_python_client import RecordList
 
 
 def test_search_records_returns_records_and_pagination_metadata(
@@ -33,7 +33,7 @@ def test_search_records_returns_records_and_pagination_metadata(
 
     result = cora_client.search_records(search_id="someSearch", search_data=search_data)
 
-    assert isinstance(result, SearchResult)
+    assert isinstance(result, RecordList)
     assert result.from_no == 0
     assert result.to_no == 1
     assert result.total_no == 3

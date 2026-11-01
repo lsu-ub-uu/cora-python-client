@@ -5,12 +5,29 @@ import requests
 
 from cora_python_client import CoraClient, LoginError
 
+deployment_info_url = "https://cora.example.org/rest/"
+default_login_url = "https://cora.example.org/login/rest/apptoken"
+
+
+def mock_deployment_info(requests_mock):
+    requests_mock.get(
+        deployment_info_url,
+        json={
+            "deploymentName": "Test deployment",
+            "applicationVersion": "test-version",
+            "urls": {"appTokenLogin": default_login_url},
+            "exampleUsers": [],
+        },
+        request_headers={"Accept": "application/vnd.cora.deploymentInfo+json"},
+    )
+
 
 @pytest.mark.parametrize("status_code", [200, 201])
 @pytest.mark.parametrize("login_url", [None, "https://login.example.org/apptoken"])
 def test_login_authenticates_record_requests(requests_mock, status_code, login_url):
+    mock_deployment_info(requests_mock)
     login_request = requests_mock.post(
-        login_url or "https://cora.example.org/login",
+        login_url or default_login_url,
         status_code=status_code,
         json={
             "authentication": {
@@ -60,7 +77,8 @@ def test_login_authenticates_record_requests(requests_mock, status_code, login_u
 
 
 def test_login_raises_login_error_for_rejected_credentials(requests_mock):
-    requests_mock.post("https://cora.example.org/login", status_code=401)
+    mock_deployment_info(requests_mock)
+    requests_mock.post(default_login_url, status_code=401)
     client = CoraClient(base_url="https://cora.example.org")
 
     with pytest.raises(LoginError) as error:
@@ -70,8 +88,9 @@ def test_login_raises_login_error_for_rejected_credentials(requests_mock):
 
 
 def test_login_preserves_connection_failure(requests_mock):
+    mock_deployment_info(requests_mock)
     connection_error = requests.ConnectionError("Cannot connect")
-    requests_mock.post("https://cora.example.org/login", exc=connection_error)
+    requests_mock.post(default_login_url, exc=connection_error)
     client = CoraClient(base_url="https://cora.example.org")
 
     with pytest.raises(LoginError) as error:

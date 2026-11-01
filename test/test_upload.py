@@ -33,7 +33,7 @@ def test_upload_creates_binary_record_then_uploads_data(
         request_headers={"authToken": cora_client_authenticated.auth_token},
     )
 
-    binary_record = cora_client_authenticated.upload(
+    binary_record = cora_client_authenticated.upload_binary(
         visibility="published",
         host_record_type="diva-oldRecord",
         host_record_id="oldRecordId",
@@ -43,7 +43,7 @@ def test_upload_creates_binary_record_then_uploads_data(
 
     assert isinstance(binary_record, Record)
     assert binary_record.id == "someBinaryId"
-    assert requests_mock.call_count == 3  # login, binary record creation, upload
+    assert requests_mock.call_count == 4  # deployment info, login, create, upload
 
     create_request, upload_request = requests_mock.request_history[-2:]
     binary_data = ET.fromstring(create_request.body)
@@ -73,7 +73,7 @@ def test_upload_rejects_unsupported_visibility_without_requests(
     with pytest.raises(
         ValueError, match="visibility must be 'published' or 'unpublished'"
     ):
-        cora_client.upload(
+        cora_client.upload_binary(
             visibility="private",
             host_record_type="diva-oldRecord",
             host_record_id="oldRecordId",
@@ -81,4 +81,5 @@ def test_upload_rejects_unsupported_visibility_without_requests(
             data=b"binary file contents",
         )
 
-    assert requests_mock.call_count == 0
+    assert requests_mock.call_count == 1
+    assert requests_mock.last_request.url == f"{cora_client.base_url}/rest/"

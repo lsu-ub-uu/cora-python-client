@@ -1,40 +1,55 @@
 """XML client API for Cora."""
 
-from xml.etree.ElementTree import Element
+import logging
 import threading
 import time
-from typing import Literal
+from typing import Any, Literal
+from xml.etree.ElementTree import Element
 
 import requests
-from cora_python_client import _validate_record
-from cora_python_client import _upload_binary
-from cora_python_client import _get_incoming_links
 
-from cora_python_client.auth.app_token_client import AppTokenClient
-from cora_python_client.record import Record
-from cora_python_client.search_result import SearchResult
 from cora_python_client import (
+    _create_record,
+    _delete_record,
+    _get_deployment_info,
+    _get_incoming_links,
     _get_record,
     _list_records,
     _search_records,
-    _delete_record,
-    _create_record,
     _update_record,
+    _upload_binary,
+    _validate_record,
 )
+from cora_python_client.auth.app_token_client import AppTokenClient
+from cora_python_client.auth.login_error import LoginError
+from cora_python_client.record import Record
+from cora_python_client.record_list import RecordList
+
+logger = logging.getLogger(__name__)
 
 
 class CoraClient:
     """Client for Cora records and data groups."""
 
     def __init__(self, base_url: str, *, login_url: str | None = None) -> None:
-        """Use a deployment root URL, optionally overriding the login endpoint.
+        """Connect to a deployment root and read its deployment metadata.
 
-        The rest endpoint is base_url + /rest and the login
-        endpoint is base_url + /login. No login is implicit.
+        The deployment info endpoint is ``{base_url}/rest/``. Its app-token
+        login URL is used unless ``login_url`` is explicitly supplied.
         """
-        self.base_url = base_url
-        self.login_url = login_url or f"{base_url}/login"
+        self.base_url = base_url.rstrip("/")
+        self.deployment_info: dict[str, Any] = _get_deployment_info.get_deployment_info(
+            self.base_url
+        )
+        deployment_login_url = self.deployment_info.get("urls", {}).get("appTokenLogin")
+        self.login_url = login_url or deployment_login_url or f"{self.base_url}/login"
         self._app_token_client: AppTokenClient | None = None
+        logger.info(
+            "Connected to Cora API: %s %s at %s",
+            self.deployment_info.get("deploymentName", "Unknown deployment"),
+            self.deployment_info.get("applicationVersion", "Unknown version"),
+            self.base_url,
+        )
 
     @property
     def auth_token(self) -> str | None:
@@ -44,8 +59,14 @@ class CoraClient:
             else None
         )
 
-    def login(self, *, login_id: str, app_token: str) -> None:
-        """Authenticate with an application token; failures use LoginError."""
+    def login(self, *, login_id: str, app_token: str | None = None) -> None:
+        """Authenticate with a token or a matching deployment example user.
+
+        If no app token is provided, the method will attempt to find
+        a matching example user in the deployment info.
+        """
+        if app_token is None:
+            app_token = self._find_example_app_token(login_id)
         app_token_client = AppTokenClient(
             dependencies={"requests": requests, "time": time, "threading": threading}
         )
@@ -55,6 +76,19 @@ class CoraClient:
         if self._app_token_client is not None:
             self._app_token_client.timer.cancel()
         self._app_token_client = app_token_client
+
+    def _find_example_app_token(self, login_id: str) -> str:
+        for user in self.deployment_info.get("exampleUsers", []):
+            if (
+                user.get("type") == "appTokenLogin"
+                and user.get("loginId") == login_id
+                and user.get("appToken")
+            ):
+                return user["appToken"]
+        raise LoginError(
+            f"No application token provided and no matching appTokenLogin "
+            f"example user found for login ID '{login_id}'"
+        )
 
     def get_record(self, *, record_type: str, record_id: str) -> Record:
         """Return a record including its data group and action links.
@@ -69,11 +103,11 @@ class CoraClient:
         """Return the record links that point to this record."""
         return _get_incoming_links.get_incoming_links(record, self.auth_token)
 
-    def list_records(self, *, record_type: str) -> list[Record]:
-        """Return complete records of the requested type, or an empty list."""
+    def list_records(self, *, record_type: str) -> RecordList:
+        """Return a page of records and its pagination metadata."""
         return _list_records.list_records(self.base_url, record_type, self.auth_token)
 
-    def search_records(self, *, search_id: str, search_data: Element) -> SearchResult:
+    def search_records(self, *, search_id: str, search_data: Element) -> RecordList:
         """Search using a Cora search ID and an XML search data group.
 
         Return matching records and their pagination metadata.

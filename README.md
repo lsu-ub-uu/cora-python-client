@@ -1,12 +1,13 @@
 # cora-python-client
 
-A standalone Python client for Cora, targeting Python 3.11+.
+A standalone Python client for Cora, targeting Python 3.11+. It simplifies interacting with the Cora REST API from Python applications.
 
 The distribution is named `cora-python-client`; the Python import package is
 `cora_python_client`. XML is the supported format.
 XML records and data groups use `xml.etree.ElementTree.Element`.
 Get, list, and update use a `Record` dataclass with `id` and `type` properties
-and an `xml: Element` field.
+and an `xml: Element` field. `Record.data_group` returns the record's editable
+data group as an `Element`.
 
 ## Development
 
@@ -31,7 +32,7 @@ from xml.etree import ElementTree as ET
 from cora_python_client import CoraClient
 
 cora_client = CoraClient(base_url="https://cora.example.org")
-cora_client.log_in_with_app_token(
+cora_client.login(
     login_id="me@example.org",
     app_token="your-app-token",
 )
@@ -59,15 +60,31 @@ not the record API endpoint. The endpoints are:
 - Record API: `{base_url}/record/`
 - Application-token login: `{base_url}/login`
 
-For deployments with a separate login service, supply the complete login endpoint
-as `login_url` when constructing the client. No environment variables, named
-DiVA environments, or implicit login are part of the client contract.
+Construction requests deployment information from `{base_url}/rest/` using
+`application/vnd.cora.deploymentInfo+json`. This verifies that the API is
+reachable and logs the deployment name, application version, and URL. The
+deployment's `urls.appTokenLogin` value is the default login endpoint; supply
+`login_url` to override it.
 
-`CoraClient` retains its `AppTokenClient` after login. The authentication client
-renews the token using a daemon timer, and record requests use its current token.
-The login implementation preserves the original `LoginError` behavior, including
-the underlying failure in `original_exception`. `LoginError` is exported from
+`login` accepts an optional `app_token`. When omitted, the client uses a token
+from deployment `exampleUsers` only when both `loginId` matches exactly and
+`type` is `appTokenLogin`. It raises `LoginError` when no matching example user
+is available. Explicit tokens take precedence. `CoraClient` retains its
+`AppTokenClient` after login; it renews the token using a daemon timer, and
+record requests use its current token. `LoginError` is exported from
 `cora_python_client` and is separate from the `CoraError` hierarchy.
+
+The deployment info is available as the `client.deployment_info` dictionary.
+For example, to inspect the available application-token example users without
+printing their credentials:
+
+```python
+for user in cora_client.deployment_info.get("exampleUsers", []):
+  if user.get("type") == "appTokenLogin":
+    print(f"{user.get('name')}: {user.get('loginId')}")
+```
+
+Example-user entries include their deployment-provided `appToken` values.
 
 ### Records and Data Groups
 
@@ -86,10 +103,10 @@ element inside `data` is a **data group**:
 ```
 
 - `get_record(*, record_type, record_id)` returns a `Record` with its ID and complete XML record.
-- `list_records(*, record_type)` returns a `list[Record]` in response order,
-  including each record's complete XML and action links, or an empty list.
+- `list_records(*, record_type)` returns a `RecordList` with pagination metadata
+  and records in response order, including each record's complete XML and action links.
 - `search_records(*, search_id, search_data)` accepts a Cora search ID and an XML
-  search data group, returning matching records or an empty list.
+  search data group, returning a `RecordList` with records and pagination metadata.
 - `create_record(data_group, *, record_type)` posts a UTF-8 XML data group and
   returns the created `Record` on HTTP 201.
 - `update_record(record)` posts the record's data group using its update action
@@ -98,7 +115,12 @@ element inside `data` is a **data group**:
   sending a request. The supplied record is not replaced or modified.
 - `delete_record(record)` accepts a `Record`, follows its delete action link,
   and returns `None` on success. A missing delete URL raises `ValueError`.
-- `upload_binary(binary_record, *, file_name, data)` accepts a binary record and file bytes, returning `None`.
+- `get_incoming_links(record)` follows the record's incoming-links action link
+  and returns the `recordToRecordLink` XML elements.
+- `upload_binary(*, visibility, host_record_type, host_record_id,
+original_file_name, data)` creates a generic binary record, computes its
+  expected file size and SHA-512 checksum, uploads the bytes, and returns the
+  created binary `Record`. Visibility is `published` or `unpublished`.
 - `validate_record(data_group, *, record_type)` returns `None` for valid data and raises `ValidationError` for invalid data.
 
 Validation posts a work order to `{base_url}/record/workOrder`, using the

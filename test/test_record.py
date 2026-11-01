@@ -5,6 +5,22 @@ import pytest
 from cora_python_client import Record
 
 
+def test_data_group_returns_record_data_group():
+    data_group = ET.fromstring("<someGroup><title>Some title</title></someGroup>")
+    record = Record(ET.Element("record"))
+    data = ET.SubElement(record.xml, "data")
+    data.append(data_group)
+
+    assert record.data_group is data_group
+
+
+def test_data_group_raises_value_error_when_missing():
+    record = Record(ET.fromstring("<record />"))
+
+    with pytest.raises(ValueError, match="Data group not found in record"):
+        record.data_group
+
+
 @pytest.mark.parametrize(
     ("action", "property_name"),
     [

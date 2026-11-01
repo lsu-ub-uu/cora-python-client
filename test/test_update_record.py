@@ -107,7 +107,7 @@ def test_update_record_raises_http_error(
 
     assert error.value.code == status_code
     assert error.value.message == "Some error message"
-    assert requests_mock.call_count == 1
+    assert requests_mock.call_count == 2
 
 
 def test_update_record_raises_http_error_with_empty_body(
@@ -136,7 +136,7 @@ def test_update_record_raises_transport_error(
         cora_client.update_record(record_to_update)
 
     assert error.value.__cause__ is request_error
-    assert requests_mock.call_count == 1
+    assert requests_mock.call_count == 2
 
 
 @pytest.mark.parametrize(
@@ -166,7 +166,8 @@ def test_update_record_rejects_missing_required_data(
     with pytest.raises(ValueError, match=message):
         cora_client.update_record(record_to_update)
 
-    assert not requests_mock.called
+    assert requests_mock.call_count == 1
+    assert requests_mock.last_request.url == f"{cora_client.base_url}/rest/"
 
 
 @pytest.mark.parametrize(
@@ -187,4 +188,5 @@ def test_update_record_rejects_empty_action_link_values(
     with pytest.raises(ValueError, match=message):
         cora_client.update_record(record_to_update)
 
-    assert not requests_mock.called
+    assert requests_mock.call_count == 1
+    assert requests_mock.last_request.url == f"{cora_client.base_url}/rest/"

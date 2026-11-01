@@ -1,6 +1,7 @@
 import requests
 from xml.etree import ElementTree as ET
 from cora_python_client.record import Record
+from cora_python_client.record_list import RecordList
 from cora_python_client.errors import (
     AuthenticationError,
     AuthorizationError,
@@ -20,7 +21,7 @@ error_types = {
 
 def list_records(
     base_url: str, record_type: str, auth_token: str | None = None
-) -> list[Record]:
+) -> RecordList:
     headers = {"Accept": "application/vnd.cora.recordList+xml"}
     if auth_token is not None:
         headers["authToken"] = auth_token
@@ -35,4 +36,9 @@ def list_records(
         raise error_type(code=response.status_code, message=response.text)
 
     record_list = ET.fromstring(response.text)
-    return [Record(record) for record in record_list.findall("./data/record")]
+    return RecordList(
+        from_no=int(record_list.findtext("./fromNo", "")),
+        to_no=int(record_list.findtext("./toNo", "")),
+        total_no=int(record_list.findtext("./totalNo", "")),
+        records=[Record(record) for record in record_list.findall("./data/record")],
+    )

@@ -11,7 +11,7 @@ from cora_python_client.errors import (
     TransportError,
 )
 from cora_python_client.record import Record
-from cora_python_client.search_result import SearchResult
+from cora_python_client.record_list import RecordList
 
 error_types = {
     401: AuthenticationError,
@@ -26,7 +26,7 @@ def search_records(
     search_id: str,
     search_data: Element,
     auth_token: str | None = None,
-) -> SearchResult:
+) -> RecordList:
     headers = {"Accept": "application/vnd.cora.recordList+xml"}
     if auth_token is not None:
         headers["authToken"] = auth_token
@@ -45,7 +45,7 @@ def search_records(
         raise error_type(code=response.status_code, message=response.text)
 
     result_xml = ET.fromstring(response.text)
-    return SearchResult(
+    return RecordList(
         from_no=int(result_xml.findtext("./fromNo", "")),
         to_no=int(result_xml.findtext("./toNo", "")),
         total_no=int(result_xml.findtext("./totalNo", "")),
