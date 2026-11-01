@@ -101,6 +101,13 @@ element inside `data` is a **data group**:
 - `upload_binary(binary_record, *, file_name, data)` accepts a binary record and file bytes, returning `None`.
 - `validate_record(data_group, *, record_type)` returns `None` for valid data and raises `ValidationError` for invalid data.
 
+Validation posts a work order to `{base_url}/record/workOrder`, using the
+existing `divaData` data divider, `metadataToValidate=new`, and
+`validateLinks=false`. `ValidationError.errors` contains all nonempty validation
+messages in response order; its string representation includes those messages.
+HTTP and transport failures remain separate exceptions. A response without a
+recognized validation result raises `ValueError`.
+
 Retain the record's action links when editing its data group. Create and update
 have no retry parameters or automatic retries.
 

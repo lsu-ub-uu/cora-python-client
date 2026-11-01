@@ -5,6 +5,7 @@ import threading
 import time
 
 import requests
+from cora_python_client import _validate_record
 
 from cora_python_client.auth.app_token_client import AppTokenClient
 from cora_python_client.record import Record
@@ -38,7 +39,7 @@ class CoraClient:
             else None
         )
 
-    def log_in_with_app_token(self, *, login_id: str, app_token: str) -> None:
+    def login(self, *, login_id: str, app_token: str) -> None:
         """Authenticate with an application token; failures use LoginError."""
         app_token_client = AppTokenClient(
             dependencies={"requests": requests, "time": time, "threading": threading}
@@ -104,4 +105,6 @@ class CoraClient:
 
         Request failures are distinct from invalid data and use request errors.
         """
-        raise NotImplementedError
+        return _validate_record.validate_record(
+            self.base_url, data_group, record_type, self.auth_token
+        )

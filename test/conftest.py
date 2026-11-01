@@ -38,7 +38,7 @@ def cora_client_authenticated(requests_mock):
         },
     )
     client = CoraClient(base_url=mock_base_url)
-    client.log_in_with_app_token(login_id="someLoginId", app_token="someAppToken")
+    client.login(login_id="someLoginId", app_token="someAppToken")
 
     try:
         yield client

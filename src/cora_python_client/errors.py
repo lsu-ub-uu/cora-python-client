@@ -37,3 +37,8 @@ class ConflictError(CoraHTTPError):
 
 class ValidationError(CoraError):
     """A data group failed validation, independently of request failures."""
+
+    def __init__(self, errors: list[str]) -> None:
+        self.errors = list(errors)
+        message = "; ".join(self.errors) or "Data group failed validation"
+        super().__init__(message)
