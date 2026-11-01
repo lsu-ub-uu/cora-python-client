@@ -9,9 +9,11 @@ from cora_python_client import _validate_record
 
 from cora_python_client.auth.app_token_client import AppTokenClient
 from cora_python_client.record import Record
+from cora_python_client.search_result import SearchResult
 from cora_python_client import (
     _get_record,
     _list_records,
+    _search_records,
     _delete_record,
     _create_record,
     _update_record,
@@ -64,12 +66,14 @@ class CoraClient:
         """Return complete records of the requested type, or an empty list."""
         return _list_records.list_records(self.base_url, record_type, self.auth_token)
 
-    def search_records(self, *, search_id: str, search_data: Element) -> list[Element]:
+    def search_records(self, *, search_id: str, search_data: Element) -> SearchResult:
         """Search using a Cora search ID and an XML search data group.
 
-        Return matching records, or an empty list when nothing matches.
+        Return matching records and their pagination metadata.
         """
-        raise NotImplementedError
+        return _search_records.search_records(
+            self.base_url, search_id, search_data, self.auth_token
+        )
 
     def create_record(self, data_group: Element, *, record_type: str) -> Record:
         """Create from a data group and return the record, without automatic retries.
