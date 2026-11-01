@@ -2,16 +2,16 @@ import requests
 from xml.etree import ElementTree as ET
 from xml.etree.ElementTree import Element
 
-from cora_python_client.errors import (
+from cora_python_client import (
     AuthenticationError,
     AuthorizationError,
     ConflictError,
     CoraHTTPError,
     NotFoundError,
+    Record,
+    RecordList,
     TransportError,
 )
-from cora_python_client.record import Record
-from cora_python_client.record_list import RecordList
 
 error_types = {
     401: AuthenticationError,

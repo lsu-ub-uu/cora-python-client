@@ -1,13 +1,12 @@
-from typing import Any
-
 import requests
-
-from cora_python_client.errors import (
+from xml.etree import ElementTree as ET
+from cora_python_client import (
     AuthenticationError,
     AuthorizationError,
     ConflictError,
     CoraHTTPError,
     NotFoundError,
+    Record,
     TransportError,
 )
 
@@ -19,10 +18,17 @@ error_types = {
 }
 
 
-def get_deployment_info(base_url: str) -> dict[str, Any]:
-    headers = {"Accept": "application/vnd.cora.deploymentInfo+json"}
+def get_record(
+    base_url: str, record_type: str, record_id: str, auth_token: str | None = None
+) -> Record:
+    headers = {"Accept": "application/vnd.cora.record+xml"}
+    if auth_token is not None:
+        headers["authToken"] = auth_token
+
     try:
-        response = requests.get(f"{base_url.rstrip('/')}/rest/", headers=headers)
+        response = requests.get(
+            f"{base_url}/record/{record_type}/{record_id}", headers=headers
+        )
     except requests.RequestException as error:
         raise TransportError(str(error)) from error
 
@@ -30,4 +36,4 @@ def get_deployment_info(base_url: str) -> dict[str, Any]:
         error_type = error_types.get(response.status_code, CoraHTTPError)
         raise error_type(code=response.status_code, message=response.text)
 
-    return response.json()
+    return Record(ET.fromstring(response.text))

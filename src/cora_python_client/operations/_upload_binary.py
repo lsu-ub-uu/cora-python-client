@@ -6,9 +6,8 @@ from xml.etree import ElementTree as ET
 import requests
 from xml.etree.ElementTree import Element
 
-from cora_python_client import _create_record
-from cora_python_client.errors import UploadError
-from cora_python_client.record import Record
+from cora_python_client.operations import _create_record
+from cora_python_client import Record, UploadError
 
 
 def upload_binary(

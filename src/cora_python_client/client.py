@@ -8,7 +8,7 @@ from xml.etree.ElementTree import Element
 
 import requests
 
-from cora_python_client import (
+from cora_python_client.operations import (
     _create_record,
     _delete_record,
     _get_deployment_info,
@@ -22,9 +22,7 @@ from cora_python_client import (
 )
 from cora_python_client.auth.app_token_client import AppTokenClient
 from cora_python_client.auth.login_error import LoginError
-from cora_python_client.record import Record
-from cora_python_client.record_list import RecordList
-from cora_python_client.record_to_record_link import RecordToRecordLink
+from cora_python_client import Record, RecordList, RecordToRecordLink
 
 logger = logging.getLogger(__name__)
 

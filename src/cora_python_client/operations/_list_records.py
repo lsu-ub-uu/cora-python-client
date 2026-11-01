@@ -1,13 +1,13 @@
 import requests
 from xml.etree import ElementTree as ET
-from cora_python_client.record import Record
-from cora_python_client.record_list import RecordList
-from cora_python_client.errors import (
+from cora_python_client import (
     AuthenticationError,
     AuthorizationError,
     ConflictError,
     CoraHTTPError,
     NotFoundError,
+    Record,
+    RecordList,
     TransportError,
 )
 

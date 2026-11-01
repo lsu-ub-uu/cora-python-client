@@ -1,11 +1,11 @@
 import requests
-from cora_python_client.record import Record
-from cora_python_client.errors import (
+from cora_python_client import (
     AuthenticationError,
     AuthorizationError,
     ConflictError,
     CoraHTTPError,
     NotFoundError,
+    Record,
     TransportError,
 )
 

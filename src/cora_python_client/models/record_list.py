@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from typing import Generic, TypeVar
 
-from cora_python_client.record import Record
+from cora_python_client import Record
 
 T = TypeVar("T")
 
