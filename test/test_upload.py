@@ -3,7 +3,7 @@ from xml.etree import ElementTree as ET
 
 import pytest
 
-from cora_python_client import Record
+from cora_python_client import CoraRecord
 
 
 def test_upload_creates_binary_record_then_uploads_data(
@@ -41,7 +41,7 @@ def test_upload_creates_binary_record_then_uploads_data(
         data=data,
     )
 
-    assert isinstance(binary_record, Record)
+    assert isinstance(binary_record, CoraRecord)
     assert binary_record.id == "someBinaryId"
     assert requests_mock.call_count == 4  # deployment info, login, create, upload
 

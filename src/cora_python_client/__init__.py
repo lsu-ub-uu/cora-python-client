@@ -1,35 +1,37 @@
 """Public API for the Cora Python client."""
 
-from cora_python_client.models.record import Record
-from cora_python_client.models.record_list import RecordList
-from cora_python_client.models.record_to_record_link import RecordToRecordLink
+from cora_python_client.models.record import CoraRecord
+from cora_python_client.models.record_list import CoraRecordList
+from cora_python_client.models.record_to_record_link import CoraRecordToRecordLink
 from cora_python_client.errors import (
-    AuthenticationError,
-    AuthorizationError,
-    ConflictError,
+    CoraAuthenticationError,
+    CoraAuthorizationError,
+    CoraConnectionError,
+    CoraConflictError,
     CoraError,
     CoraHTTPError,
-    NotFoundError,
-    TransportError,
-    UploadError,
-    ValidationError,
+    CoraNotFoundError,
+    CoraTransportError,
+    CoraUploadError,
+    CoraValidationError,
 )
-from cora_python_client.auth.login_error import LoginError
+from cora_python_client.auth.login_error import CoraLoginError
 from cora_python_client.client import CoraClient
 
 __all__ = [
     "CoraClient",
-    "LoginError",
-    "Record",
-    "RecordList",
-    "RecordToRecordLink",
+    "CoraLoginError",
+    "CoraRecord",
+    "CoraRecordList",
+    "CoraRecordToRecordLink",
     "CoraError",
-    "TransportError",
-    "UploadError",
+    "CoraTransportError",
+    "CoraConnectionError",
+    "CoraUploadError",
     "CoraHTTPError",
-    "AuthenticationError",
-    "AuthorizationError",
-    "NotFoundError",
-    "ConflictError",
-    "ValidationError",
+    "CoraAuthenticationError",
+    "CoraAuthorizationError",
+    "CoraNotFoundError",
+    "CoraConflictError",
+    "CoraValidationError",
 ]

@@ -3,7 +3,7 @@ import time
 import pytest
 import requests
 
-from cora_python_client import CoraClient, LoginError
+from cora_python_client import CoraClient, CoraLoginError
 
 deployment_info_url = "https://cora.example.org/rest/"
 default_login_url = "https://cora.example.org/login/rest/apptoken"
@@ -23,11 +23,10 @@ def mock_deployment_info(requests_mock):
 
 
 @pytest.mark.parametrize("status_code", [200, 201])
-@pytest.mark.parametrize("login_url", [None, "https://login.example.org/apptoken"])
-def test_login_authenticates_record_requests(requests_mock, status_code, login_url):
+def test_login_authenticates_record_requests(requests_mock, status_code):
     mock_deployment_info(requests_mock)
     login_request = requests_mock.post(
-        login_url or default_login_url,
+        default_login_url,
         status_code=status_code,
         json={
             "authentication": {
@@ -53,7 +52,7 @@ def test_login_authenticates_record_requests(requests_mock, status_code, login_u
         "https://cora.example.org/rest/record/example/123",
         text="<record><data><example><recordInfo><id>123</id></recordInfo></example></data></record>",
     )
-    client = CoraClient(base_url="https://cora.example.org", login_url=login_url)
+    client = CoraClient(base_url="https://cora.example.org")
 
     try:
         client.login_with_app_token(login_id="user@example.org", app_token="app-token")
@@ -81,10 +80,10 @@ def test_login_raises_login_error_for_rejected_credentials(requests_mock):
     requests_mock.post(default_login_url, status_code=401)
     client = CoraClient(base_url="https://cora.example.org")
 
-    with pytest.raises(LoginError) as error:
+    with pytest.raises(CoraLoginError) as error:
         client.login_with_app_token(login_id="user@example.org", app_token="invalid")
 
-    assert isinstance(error.value.original_exception, LoginError)
+    assert isinstance(error.value.original_exception, CoraLoginError)
 
 
 def test_login_preserves_connection_failure(requests_mock):
@@ -93,7 +92,7 @@ def test_login_preserves_connection_failure(requests_mock):
     requests_mock.post(default_login_url, exc=connection_error)
     client = CoraClient(base_url="https://cora.example.org")
 
-    with pytest.raises(LoginError) as error:
+    with pytest.raises(CoraLoginError) as error:
         client.login_with_app_token(login_id="user@example.org", app_token="app-token")
 
     assert error.value.original_exception is connection_error

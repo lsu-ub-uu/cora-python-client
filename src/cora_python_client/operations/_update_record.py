@@ -1,24 +1,24 @@
 import requests
 from xml.etree import ElementTree as ET
 from cora_python_client import (
-    AuthenticationError,
-    AuthorizationError,
-    ConflictError,
+    CoraAuthenticationError,
+    CoraAuthorizationError,
+    CoraConflictError,
     CoraHTTPError,
-    NotFoundError,
-    Record,
-    TransportError,
+    CoraNotFoundError,
+    CoraRecord,
+    CoraTransportError,
 )
 
 error_types = {
-    401: AuthenticationError,
-    403: AuthorizationError,
-    404: NotFoundError,
-    409: ConflictError,
+    401: CoraAuthenticationError,
+    403: CoraAuthorizationError,
+    404: CoraNotFoundError,
+    409: CoraConflictError,
 }
 
 
-def update_record(record: Record, auth_token: str | None = None) -> Record:
+def update_record(record: CoraRecord, auth_token: str | None = None) -> CoraRecord:
     request_url = record.update_url
     if not request_url:
         raise ValueError("Update URL not found in action link")
@@ -40,10 +40,10 @@ def update_record(record: Record, auth_token: str | None = None) -> Record:
     try:
         response = requests.post(request_url, headers=headers, data=request_body)
     except requests.RequestException as error:
-        raise TransportError(str(error)) from error
+        raise CoraTransportError(str(error)) from error
 
     if response.status_code != 200:
         error_type = error_types.get(response.status_code, CoraHTTPError)
         raise error_type(code=response.status_code, message=response.text)
 
-    return Record(ET.fromstring(response.text))
+    return CoraRecord(ET.fromstring(response.text))

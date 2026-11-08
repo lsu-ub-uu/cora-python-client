@@ -5,7 +5,7 @@ from xml.etree.ElementTree import Element
 
 
 @dataclass
-class Record:
+class CoraRecord:
     """A record with its complete XML, including action links."""
 
     xml: Element

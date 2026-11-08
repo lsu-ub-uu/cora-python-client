@@ -2,20 +2,20 @@ import requests
 from xml.etree import ElementTree as ET
 from xml.etree.ElementTree import Element
 from cora_python_client import (
-    AuthenticationError,
-    AuthorizationError,
-    ConflictError,
+    CoraAuthenticationError,
+    CoraAuthorizationError,
+    CoraConflictError,
     CoraHTTPError,
-    NotFoundError,
-    TransportError,
-    ValidationError,
+    CoraNotFoundError,
+    CoraTransportError,
+    CoraValidationError,
 )
 
 error_types = {
-    401: AuthenticationError,
-    403: AuthorizationError,
-    404: NotFoundError,
-    409: ConflictError,
+    401: CoraAuthenticationError,
+    403: CoraAuthorizationError,
+    404: CoraNotFoundError,
+    409: CoraConflictError,
 }
 
 
@@ -36,7 +36,7 @@ def validate_record(
             f"{base_url}/record/workOrder", headers=headers, data=request_body
         )
     except requests.RequestException as error:
-        raise TransportError(str(error)) from error
+        raise CoraTransportError(str(error)) from error
 
     if response.status_code != 200:
         error_type = error_types.get(response.status_code, CoraHTTPError)
@@ -52,7 +52,7 @@ def validate_record(
             for message in response_data.findall(".//errorMessage")
             if message.text
         ]
-        raise ValidationError(errors)
+        raise CoraValidationError(errors)
 
 
 def _create_validation_order(data_group: Element, record_type: str) -> Element:

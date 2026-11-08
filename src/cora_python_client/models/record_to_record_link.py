@@ -5,7 +5,7 @@ from xml.etree.ElementTree import Element
 
 
 @dataclass
-class RecordToRecordLink:
+class CoraRecordToRecordLink:
     """A directed link between two Cora records."""
 
     xml: Element

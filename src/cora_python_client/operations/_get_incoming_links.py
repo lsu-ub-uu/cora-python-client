@@ -1,28 +1,28 @@
 import requests
 from xml.etree import ElementTree as ET
 from cora_python_client import (
-    AuthenticationError,
-    AuthorizationError,
-    ConflictError,
+    CoraAuthenticationError,
+    CoraAuthorizationError,
+    CoraConflictError,
     CoraHTTPError,
-    NotFoundError,
-    Record,
-    RecordList,
-    RecordToRecordLink,
-    TransportError,
+    CoraNotFoundError,
+    CoraRecord,
+    CoraRecordList,
+    CoraRecordToRecordLink,
+    CoraTransportError,
 )
 
 error_types = {
-    401: AuthenticationError,
-    403: AuthorizationError,
-    404: NotFoundError,
-    409: ConflictError,
+    401: CoraAuthenticationError,
+    403: CoraAuthorizationError,
+    404: CoraNotFoundError,
+    409: CoraConflictError,
 }
 
 
 def get_incoming_links(
-    record: Record, auth_token: str | None = None
-) -> RecordList[RecordToRecordLink]:
+    record: CoraRecord, auth_token: str | None = None
+) -> CoraRecordList[CoraRecordToRecordLink]:
     incoming_links_url = record.incoming_links_url
     if incoming_links_url is None:
         raise ValueError("Incoming links URL not found in record")
@@ -34,19 +34,19 @@ def get_incoming_links(
     try:
         response = requests.get(incoming_links_url, headers=headers)
     except requests.RequestException as error:
-        raise TransportError(str(error)) from error
+        raise CoraTransportError(str(error)) from error
 
     if response.status_code != 200:
         error_type = error_types.get(response.status_code, CoraHTTPError)
         raise error_type(code=response.status_code, message=response.text)
 
     response_data = ET.fromstring(response.text)
-    return RecordList(
+    return CoraRecordList(
         from_no=int(response_data.findtext("./fromNo", "")),
         to_no=int(response_data.findtext("./toNo", "")),
         total_no=int(response_data.findtext("./totalNo", "")),
         records=[
-            RecordToRecordLink(link)
+            CoraRecordToRecordLink(link)
             for link in response_data.findall("./data/recordToRecordLink")
         ],
     )

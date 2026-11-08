@@ -7,7 +7,7 @@ import requests
 from xml.etree.ElementTree import Element
 
 from cora_python_client.operations import _create_record
-from cora_python_client import Record, UploadError
+from cora_python_client import CoraRecord, CoraUploadError
 
 
 def upload_binary(
@@ -18,7 +18,7 @@ def upload_binary(
     original_file_name: str,
     data: bytes,
     auth_token: str | None = None,
-) -> Record:
+) -> CoraRecord:
     if visibility not in ("published", "unpublished"):
         raise ValueError("visibility must be 'published' or 'unpublished'")
 
@@ -34,7 +34,7 @@ def upload_binary(
     )
     upload_url = binary_record.xml.findtext("./actionLinks/upload/url")
     if upload_url is None:
-        raise UploadError(
+        raise CoraUploadError(
             "Upload URL not found in binary record", binary_record=binary_record
         )
 
@@ -46,10 +46,10 @@ def upload_binary(
             headers=headers,
         )
     except requests.RequestException as error:
-        raise UploadError(str(error), binary_record=binary_record) from error
+        raise CoraUploadError(str(error), binary_record=binary_record) from error
 
     if response.status_code != 200:
-        raise UploadError(
+        raise CoraUploadError(
             response.text,
             binary_record=binary_record,
             status=response.status_code,

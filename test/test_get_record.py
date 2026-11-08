@@ -1,12 +1,12 @@
 import pytest
 import requests
 from cora_python_client import (
-    AuthenticationError,
-    AuthorizationError,
-    ConflictError,
+    CoraAuthenticationError,
+    CoraAuthorizationError,
+    CoraConflictError,
     CoraHTTPError,
-    NotFoundError,
-    TransportError,
+    CoraNotFoundError,
+    CoraTransportError,
 )
 from test.test_helper import assert_equal_for_xml_and_xml_string
 
@@ -118,10 +118,10 @@ def test_get_record_returns_record_successfully_with_auth(
     ("status_code", "error_type"),
     [
         (400, CoraHTTPError),
-        (401, AuthenticationError),
-        (403, AuthorizationError),
-        (404, NotFoundError),
-        (409, ConflictError),
+        (401, CoraAuthenticationError),
+        (403, CoraAuthorizationError),
+        (404, CoraNotFoundError),
+        (409, CoraConflictError),
         (500, CoraHTTPError),
     ],
 )
@@ -165,7 +165,7 @@ def test_raises_transport_error_for_request_failure(
         f"{cora_client.rest_url}/record/someRecordType/someRecordId",
         exc=request_error,
     )
-    with pytest.raises(TransportError) as error:
+    with pytest.raises(CoraTransportError) as error:
         cora_client.get_record(record_type="someRecordType", record_id="someRecordId")
 
     assert error.value.__cause__ is request_error

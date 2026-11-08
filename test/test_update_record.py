@@ -4,13 +4,13 @@ import pytest
 import requests
 
 from cora_python_client import (
-    AuthenticationError,
-    AuthorizationError,
-    ConflictError,
+    CoraAuthenticationError,
+    CoraAuthorizationError,
+    CoraConflictError,
     CoraHTTPError,
-    NotFoundError,
-    Record,
-    TransportError,
+    CoraNotFoundError,
+    CoraRecord,
+    CoraTransportError,
 )
 from test.test_helper import assert_equal_for_xml_and_xml_string
 
@@ -29,7 +29,7 @@ response_xml = """<record>
 
 @pytest.fixture
 def record_to_update():
-    return Record(ET.fromstring(f"""<record>
+    return CoraRecord(ET.fromstring(f"""<record>
         <data><someGroup><title>Original title</title></someGroup></data>
         <actionLinks><update>
             <url>{update_url}</url>
@@ -120,10 +120,10 @@ def test_update_record_serializes_unicode_as_utf8(
     ("status_code", "error_type"),
     [
         (400, CoraHTTPError),
-        (401, AuthenticationError),
-        (403, AuthorizationError),
-        (404, NotFoundError),
-        (409, ConflictError),
+        (401, CoraAuthenticationError),
+        (403, CoraAuthorizationError),
+        (404, CoraNotFoundError),
+        (409, CoraConflictError),
         (500, CoraHTTPError),
     ],
 )
@@ -162,7 +162,7 @@ def test_update_record_raises_transport_error(
     request_error = request_error_type("Request failed")
     requests_mock.post(update_url, exc=request_error)
 
-    with pytest.raises(TransportError) as error:
+    with pytest.raises(CoraTransportError) as error:
         cora_client.update_record(record_to_update)
 
     assert error.value.__cause__ is request_error

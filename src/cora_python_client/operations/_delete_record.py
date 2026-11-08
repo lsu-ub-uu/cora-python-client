@@ -1,23 +1,23 @@
 import requests
 from cora_python_client import (
-    AuthenticationError,
-    AuthorizationError,
-    ConflictError,
+    CoraAuthenticationError,
+    CoraAuthorizationError,
+    CoraConflictError,
     CoraHTTPError,
-    NotFoundError,
-    Record,
-    TransportError,
+    CoraNotFoundError,
+    CoraRecord,
+    CoraTransportError,
 )
 
 error_types = {
-    401: AuthenticationError,
-    403: AuthorizationError,
-    404: NotFoundError,
-    409: ConflictError,
+    401: CoraAuthenticationError,
+    403: CoraAuthorizationError,
+    404: CoraNotFoundError,
+    409: CoraConflictError,
 }
 
 
-def delete_record(record: Record, auth_token: str | None = None) -> None:
+def delete_record(record: CoraRecord, auth_token: str | None = None) -> None:
     request_url = record.delete_url
     if not request_url:
         raise ValueError("Delete URL not found in action link")
@@ -29,7 +29,7 @@ def delete_record(record: Record, auth_token: str | None = None) -> None:
     try:
         response = requests.delete(request_url, headers=headers)
     except requests.RequestException as error:
-        raise TransportError(str(error)) from error
+        raise CoraTransportError(str(error)) from error
 
     if response.status_code != 200:
         error_type = error_types.get(response.status_code, CoraHTTPError)

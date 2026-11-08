@@ -4,15 +4,15 @@ import pytest
 import requests
 
 from cora_python_client import (
-    AuthenticationError,
-    AuthorizationError,
-    ConflictError,
+    CoraAuthenticationError,
+    CoraAuthorizationError,
+    CoraConflictError,
     CoraHTTPError,
-    NotFoundError,
-    Record,
-    RecordList,
-    RecordToRecordLink,
-    TransportError,
+    CoraNotFoundError,
+    CoraRecord,
+    CoraRecordList,
+    CoraRecordToRecordLink,
+    CoraTransportError,
 )
 
 incoming_links_url = "http://test.com/record/someType/someId/incomingLinks"
@@ -59,13 +59,13 @@ def test_get_incoming_links_without_auth_returns_record_list(
         request_headers={"Accept": "application/vnd.cora.recordList+xml"},
     )
 
-    links = cora_client.get_incoming_links(Record(ET.fromstring(record_xml)))
+    links = cora_client.get_incoming_links(CoraRecord(ET.fromstring(record_xml)))
 
-    assert isinstance(links, RecordList)
+    assert isinstance(links, CoraRecordList)
     assert links.from_no == 0
     assert links.to_no == 2
     assert links.total_no == 5
-    assert all(isinstance(link, RecordToRecordLink) for link in links.records)
+    assert all(isinstance(link, CoraRecordToRecordLink) for link in links.records)
     assert [link.from_record_id for link in links.records] == ["first", "second"]
     assert [link.from_record_type for link in links.records] == [
         "validationType",
@@ -92,10 +92,10 @@ def test_get_incoming_links_with_auth_returns_record_list(
     )
 
     links = cora_client_authenticated.get_incoming_links(
-        Record(ET.fromstring(record_xml))
+        CoraRecord(ET.fromstring(record_xml))
     )
 
-    assert isinstance(links, RecordList)
+    assert isinstance(links, CoraRecordList)
     assert [link.from_record_id for link in links.records] == ["first", "second"]
 
 
@@ -110,9 +110,9 @@ def test_get_incoming_links_returns_empty_list(requests_mock, cora_client):
         </recordList>""",
     )
 
-    result = cora_client.get_incoming_links(Record(ET.fromstring(record_xml)))
+    result = cora_client.get_incoming_links(CoraRecord(ET.fromstring(record_xml)))
 
-    assert isinstance(result, RecordList)
+    assert isinstance(result, CoraRecordList)
     assert result.from_no == 0
     assert result.to_no == 0
     assert result.total_no == 0
@@ -123,10 +123,10 @@ def test_get_incoming_links_returns_empty_list(requests_mock, cora_client):
     ("status_code", "error_type"),
     [
         (400, CoraHTTPError),
-        (401, AuthenticationError),
-        (403, AuthorizationError),
-        (404, NotFoundError),
-        (409, ConflictError),
+        (401, CoraAuthenticationError),
+        (403, CoraAuthorizationError),
+        (404, CoraNotFoundError),
+        (409, CoraConflictError),
         (500, CoraHTTPError),
     ],
 )
@@ -138,7 +138,7 @@ def test_get_incoming_links_raises_http_error(
     )
 
     with pytest.raises(error_type) as error:
-        cora_client.get_incoming_links(Record(ET.fromstring(record_xml)))
+        cora_client.get_incoming_links(CoraRecord(ET.fromstring(record_xml)))
 
     assert error.value.code == status_code
     assert error.value.message == "Some error message"
@@ -154,14 +154,14 @@ def test_get_incoming_links_raises_transport_error(
     request_error = request_error_type("Request failed")
     requests_mock.get(incoming_links_url, exc=request_error)
 
-    with pytest.raises(TransportError) as error:
-        cora_client.get_incoming_links(Record(ET.fromstring(record_xml)))
+    with pytest.raises(CoraTransportError) as error:
+        cora_client.get_incoming_links(CoraRecord(ET.fromstring(record_xml)))
 
     assert error.value.__cause__ is request_error
 
 
 def test_get_incoming_links_requires_action_link(cora_client):
-    record = Record(ET.fromstring("<record />"))
+    record = CoraRecord(ET.fromstring("<record />"))
 
     with pytest.raises(ValueError, match="Incoming links URL not found"):
         cora_client.get_incoming_links(record)

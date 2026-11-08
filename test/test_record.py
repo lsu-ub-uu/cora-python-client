@@ -2,12 +2,12 @@ from xml.etree import ElementTree as ET
 
 import pytest
 
-from cora_python_client import Record
+from cora_python_client import CoraRecord
 
 
 def test_data_group_returns_record_data_group():
     data_group = ET.fromstring("<someGroup><title>Some title</title></someGroup>")
-    record = Record(ET.Element("record"))
+    record = CoraRecord(ET.Element("record"))
     data = ET.SubElement(record.xml, "data")
     data.append(data_group)
 
@@ -15,7 +15,7 @@ def test_data_group_returns_record_data_group():
 
 
 def test_data_group_raises_value_error_when_missing():
-    record = Record(ET.fromstring("<record />"))
+    record = CoraRecord(ET.fromstring("<record />"))
 
     with pytest.raises(ValueError, match="Data group not found in record"):
         record.data_group
@@ -31,7 +31,7 @@ def test_data_group_raises_value_error_when_missing():
     ],
 )
 def test_action_link_url_returns_url(action, property_name):
-    record = Record(ET.fromstring(f"""<record>
+    record = CoraRecord(ET.fromstring(f"""<record>
         <actionLinks>
             <{action}><url>https://example.org/action</url></{action}>
         </actionLinks>
@@ -61,13 +61,13 @@ def test_action_link_url_returns_url(action, property_name):
 def test_action_link_url_returns_none_when_missing_or_empty(
     action, property_name, xml_template
 ):
-    record = Record(ET.fromstring(xml_template.format(action=action)))
+    record = CoraRecord(ET.fromstring(xml_template.format(action=action)))
 
     assert getattr(record, property_name) is None
 
 
 def test_action_link_url_reflects_xml_changes():
-    record = Record(ET.fromstring("""<record>
+    record = CoraRecord(ET.fromstring("""<record>
         <actionLinks><delete><url>https://example.org/original</url></delete></actionLinks>
     </record>"""))
     assert record.delete_url == "https://example.org/original"

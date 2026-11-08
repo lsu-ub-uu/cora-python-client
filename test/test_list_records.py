@@ -2,13 +2,13 @@ import pytest
 import requests
 
 from cora_python_client import (
-    AuthenticationError,
-    AuthorizationError,
-    ConflictError,
+    CoraAuthenticationError,
+    CoraAuthorizationError,
+    CoraConflictError,
     CoraHTTPError,
-    NotFoundError,
-    RecordList,
-    TransportError,
+    CoraNotFoundError,
+    CoraRecordList,
+    CoraTransportError,
 )
 from test.test_helper import assert_equal_for_xml_and_xml_string
 
@@ -62,7 +62,7 @@ def test_list_records_returns_records_successfully_without_auth(
 
     record_list = cora_client.list_records(record_type="someRecordType")
 
-    assert isinstance(record_list, RecordList)
+    assert isinstance(record_list, CoraRecordList)
     assert record_list.from_no == 0
     assert record_list.to_no == 2
     assert record_list.total_no == 10
@@ -136,7 +136,7 @@ def test_list_records_returns_empty_list(requests_mock, cora_client):
 
     record_list = cora_client.list_records(record_type="someRecordType")
 
-    assert isinstance(record_list, RecordList)
+    assert isinstance(record_list, CoraRecordList)
     assert record_list.from_no == 0
     assert record_list.to_no == 0
     assert record_list.total_no == 0
@@ -147,10 +147,10 @@ def test_list_records_returns_empty_list(requests_mock, cora_client):
     ("status_code", "error_type"),
     [
         (400, CoraHTTPError),
-        (401, AuthenticationError),
-        (403, AuthorizationError),
-        (404, NotFoundError),
-        (409, ConflictError),
+        (401, CoraAuthenticationError),
+        (403, CoraAuthorizationError),
+        (404, CoraNotFoundError),
+        (409, CoraConflictError),
         (500, CoraHTTPError),
     ],
 )
@@ -199,7 +199,7 @@ def test_list_records_raises_transport_error_for_request_failure(
         exc=request_error,
     )
 
-    with pytest.raises(TransportError) as error:
+    with pytest.raises(CoraTransportError) as error:
         cora_client.list_records(record_type="someRecordType")
 
     assert error.value.__cause__ is request_error

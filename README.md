@@ -5,8 +5,8 @@ A standalone Python client for Cora, targeting Python 3.11+. It simplifies inter
 The distribution is named `cora-python-client`; the Python import package is
 `cora_python_client`. The client uses XML, represented by
 `xml.etree.ElementTree.Element`. Individual records are represented by
-`Record`; list and search responses use `RecordList[Record]`, while incoming
-links use `RecordList[RecordToRecordLink]`.
+`CoraRecord`; list and search responses use `CoraRecordList[CoraRecord]`, while incoming
+links use `CoraRecordList[CoraRecordToRecordLink]`.
 
 ## Development
 
@@ -43,7 +43,7 @@ record.data_group.append(ET.Element("someElement"))
 updated_record = cora_client.update_record(record)
 ```
 
-`Record.data_group` returns the first data-group element under `<data>`; edits to
+`CoraRecord.data_group` returns the first data-group element under `<data>`; edits to
 it modify the record's XML before the update request. Replace the example login
 ID and token with credentials for your Cora deployment, or use a matching
 deployment example user as described below.
@@ -60,10 +60,11 @@ not the record API endpoint. The endpoints are:
 
 Construction requests deployment information from `{client.rest_url}/` using
 `application/vnd.cora.deploymentInfo+json`. This verifies that the API is
-reachable and logs the deployment name, application version, and URL. The
+reachable and logs the deployment name, application version, and URL. If this
+request fails, construction raises `CoraConnectionError`, chained from the
+underlying HTTP or transport error, with the Cora API URL to check. The
 deployment's `urls.appTokenLogin` value is the default login endpoint; if it is
-missing, the client falls back to `{base_url}/login`. Supply `login_url` to
-override the deployment-provided endpoint.
+missing, the client falls back to `{base_url}/login`.
 
 `login_with_app_token` accepts an optional `app_token`. When omitted, the client
 uses a token from deployment `exampleUsers` only when both `loginId` matches
@@ -87,6 +88,12 @@ Example-user entries include their deployment-provided `appToken` values.
 
 ### Records and Data Groups
 
+Import the public models from the package root:
+
+```python
+from cora_python_client import CoraRecord, CoraRecordList, CoraRecordToRecordLink
+```
+
 A **record** is the complete structure, including data and action links. The
 element inside `data` is a **data group**:
 
@@ -101,22 +108,22 @@ element inside `data` is a **data group**:
 </record>
 ```
 
-Keep the record's action links when editing its data group. `Record.data_group`
-returns the editable data-group element. `RecordList` contains `from_no`,
-`to_no`, `total_no`, and `records`; list and search operations contain `Record`
-objects, while incoming-link lists contain `RecordToRecordLink` objects.
-`Record` exposes its complete XML through `xml`, its identifiers through `id`
+Keep the record's action links when editing its data group. `CoraRecord.data_group`
+returns the editable data-group element. `CoraRecordList` contains `from_no`,
+`to_no`, `total_no`, and `records`; list and search operations contain `CoraRecord`
+objects, while incoming-link lists contain `CoraRecordToRecordLink` objects.
+`CoraRecord` exposes its complete XML through `xml`, its identifiers through `id`
 and `type`, and action URLs through `read_url`, `update_url`, `delete_url`, and
 `incoming_links_url`. Missing action URLs return `None`; missing required record
 data such as the ID, type, or data group raises `ValueError`. A
-`RecordToRecordLink` retains its XML and exposes the linked record type and ID
+`CoraRecordToRecordLink` retains its XML and exposes the linked record type and ID
 for both its `from` and `to` ends.
 
 ## Operations
 
 All operations use the current authentication token when the client has been
 authenticated. HTTP failures raise `CoraHTTPError` or a status-specific subclass;
-connection failures raise `TransportError`. Create and update do not retry
+connection failures raise `CoraTransportError`. Create and update do not retry
 automatically.
 
 ### `get_record`
@@ -125,8 +132,8 @@ automatically.
 record = cora_client.get_record(record_type="diva-output", record_id="123")
 ```
 
-Fetches one record and returns a `Record` containing the complete response XML,
-including data and action links. A missing record raises `NotFoundError`.
+Fetches one record and returns a `CoraRecord` containing the complete response XML,
+including data and action links. A missing record raises `CoraNotFoundError`.
 
 ### `get_incoming_links`
 
@@ -135,7 +142,7 @@ incoming = cora_client.get_incoming_links(record)
 ```
 
 Finds all records that link to the provided record. Returns
-`RecordList[RecordToRecordLink]`. Each link retains its XML and exposes
+`CoraRecordList[CoraRecordToRecordLink]`. Each link retains its XML and exposes
 `from_record_type`, `from_record_id`, optional `from_read_url`, `to_record_type`, and `to_record_id`.
 A missing
 incoming-links URL raises `ValueError`.
@@ -149,7 +156,7 @@ for record in record_list.records:
 ```
 
 Fetches all records for a record type and returns a
-`RecordList[Record]`, including `from_no`, `to_no`, and `total_no`. Records are
+`CoraRecordList[CoraRecord]`, including `from_no`, `to_no`, and `total_no`. Records are
 in response order and contain their complete XML. An empty response has an
 empty `records` list and retains the pagination values from Cora.
 
@@ -166,7 +173,7 @@ results = cora_client.search_records(
 ```
 
 Submits an XML search data group to the named Cora search and returns a
-`RecordList[Record]` with pagination metadata. `search_data` must be an
+`CoraRecordList[CoraRecord]` with pagination metadata. `search_data` must be an
 `xml.etree.ElementTree.Element` representing the search request.
 
 ### `create_record`
@@ -175,8 +182,8 @@ Submits an XML search data group to the named Cora search and returns a
 created = cora_client.create_record(data_group, record_type="diva-output")
 ```
 
-Posts a data group as a new record and returns the created `Record` on HTTP 201. The record type is supplied separately from the data group. Conflicts
-raise `ConflictError`; other HTTP failures use the appropriate Cora exception.
+Posts a data group as a new record and returns the created `CoraRecord` on HTTP 201. The record type is supplied separately from the data group. Conflicts
+raise `CoraConflictError`; other HTTP failures use the appropriate Cora exception.
 
 ### `update_record`
 
@@ -185,7 +192,7 @@ updated = cora_client.update_record(record)
 ```
 
 Posts the record's data group to its update action URL, using the action link's
-`contentType` and `accept` values. On HTTP 200 it returns a new `Record`; the
+`contentType` and `accept` values. On HTTP 200 it returns a new `CoraRecord`; the
 input record remains unchanged. Missing update URL, content type, accept value,
 or data group raises `ValueError` before the request. No retries are performed.
 
@@ -212,8 +219,8 @@ binary_record = cora_client.create_and_upload_binary(
 Creates a generic binary record and then uploads the bytes through its upload
 action URL. The client calculates `expectedFileSize` from `len(data)` and
 `expectedChecksum` using SHA-512. `visibility` must be `published` or
-`unpublished`. Returns the created binary `Record`. If upload fails after record
-creation, `UploadError.binary_record` provides the created record for recovery.
+`unpublished`. Returns the created binary `CoraRecord`. If upload fails after record
+creation, `CoraUploadError.binary_record` provides the created record for recovery.
 
 ### `validate_record`
 
@@ -222,7 +229,7 @@ cora_client.validate_record(data_group, record_type="diva-output")
 ```
 
 Submits a validation work order and returns `None` when the data group is valid.
-Invalid data raises `ValidationError`; its `errors` attribute contains the
+Invalid data raises `CoraValidationError`; its `errors` attribute contains the
 nonempty validation messages in response order. A response without a recognized
 validation result raises `ValueError`. HTTP and transport failures use their
 usual separate exceptions.
@@ -236,24 +243,24 @@ Action URL properties read the current XML and do not perform HTTP requests.
 
 Integration exceptions are exported from `cora_python_client`:
 
-| Exception             | Meaning                                                    |
-| --------------------- | ---------------------------------------------------------- |
-| `LoginError`          | Application-token login failed or no example token matched |
-| `CoraError`           | Base exception for Cora integration failures               |
-| `TransportError`      | Request could not complete                                 |
-| `UploadError`         | Binary upload failed after binary-record creation          |
-| `CoraHTTPError`       | Unsuccessful HTTP response                                 |
-| `AuthenticationError` | Authentication failed or credentials are required          |
-| `AuthorizationError`  | Insufficient permissions                                   |
-| `NotFoundError`       | Resource not found                                         |
-| `ConflictError`       | Resource state conflict                                    |
-| `ValidationError`     | Invalid data group, distinct from request failures         |
+| Exception                 | Meaning                                                    |
+| ------------------------- | ---------------------------------------------------------- |
+| `LoginError`              | Application-token login failed or no example token matched |
+| `CoraError`               | Base exception for Cora integration failures               |
+| `CoraTransportError`      | Request could not complete                                 |
+| `CoraUploadError`         | Binary upload failed after binary-record creation          |
+| `CoraHTTPError`           | Unsuccessful HTTP response                                 |
+| `CoraAuthenticationError` | Authentication failed or credentials are required          |
+| `CoraAuthorizationError`  | Insufficient permissions                                   |
+| `CoraNotFoundError`       | Resource not found                                         |
+| `CoraConflictError`       | Resource state conflict                                    |
+| `CoraValidationError`     | Invalid data group, distinct from request failures         |
 
 Authentication, authorization, not-found, and conflict errors inherit from
-`CoraHTTPError`. `CoraHTTPError`, `TransportError`, `UploadError`, and
-`ValidationError` inherit from `CoraError`. `LoginError` is separate from the
+`CoraHTTPError`. `CoraHTTPError`, `CoraTransportError`, `CoraUploadError`, and
+`CoraValidationError` inherit from `CoraError`. `LoginError` is separate from the
 `CoraError` hierarchy. HTTP errors expose `code` and `message`;
-`ValidationError.errors` contains the response's nonempty validation messages.
+`CoraValidationError.errors` contains the response's nonempty validation messages.
 Operations return data or raise exceptions; they do not return success/failure
 result wrappers.
 

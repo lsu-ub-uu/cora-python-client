@@ -1,4 +1,4 @@
-from cora_python_client.auth.login_error import LoginError
+from cora_python_client.auth.login_error import CoraLoginError
 
 
 class AppTokenClient:
@@ -19,7 +19,7 @@ class AppTokenClient:
         try:
             self.try_to_login(login_spec)
         except Exception as e:
-            raise LoginError("Login failed", e) from e
+            raise CoraLoginError("Login failed", e) from e
 
     def try_to_login(self, login_spec):
         response = self.login_using_spec(login_spec)
@@ -27,7 +27,9 @@ class AppTokenClient:
 
     def _handle_login_response(self, response):
         if response.status_code not in (AppTokenClient.CREATE, AppTokenClient.OK):
-            raise LoginError(f"Login failed: Expected 201, got {response.status_code}")
+            raise CoraLoginError(
+                f"Login failed: Expected 201, got {response.status_code}"
+            )
         self.schedule_token_refresh(response)
         self.auth_token = self.get_child_from_response_data(response, "token")
 

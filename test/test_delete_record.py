@@ -3,13 +3,13 @@ import requests
 from xml.etree import ElementTree as ET
 
 from cora_python_client import (
-    AuthenticationError,
-    AuthorizationError,
-    ConflictError,
+    CoraAuthenticationError,
+    CoraAuthorizationError,
+    CoraConflictError,
     CoraHTTPError,
-    NotFoundError,
-    Record,
-    TransportError,
+    CoraNotFoundError,
+    CoraRecord,
+    CoraTransportError,
 )
 
 delete_url = "https://delete.example.org/record/someRecordType/someRecordId"
@@ -17,7 +17,7 @@ delete_url = "https://delete.example.org/record/someRecordType/someRecordId"
 
 @pytest.fixture
 def record_to_delete():
-    return Record(ET.fromstring(f"""<record>
+    return CoraRecord(ET.fromstring(f"""<record>
         <actionLinks>
             <delete><url>{delete_url}</url></delete>
         </actionLinks>
@@ -61,10 +61,10 @@ def test_delete_record_successfully_with_auth(
     ("status_code", "error_type"),
     [
         (400, CoraHTTPError),
-        (401, AuthenticationError),
-        (403, AuthorizationError),
-        (404, NotFoundError),
-        (409, ConflictError),
+        (401, CoraAuthenticationError),
+        (403, CoraAuthorizationError),
+        (404, CoraNotFoundError),
+        (409, CoraConflictError),
         (500, CoraHTTPError),
     ],
 )
@@ -113,7 +113,7 @@ def test_delete_record_raises_transport_error_for_request_failure(
         exc=request_error,
     )
 
-    with pytest.raises(TransportError) as error:
+    with pytest.raises(CoraTransportError) as error:
         cora_client.delete_record(record_to_delete)
 
     assert error.value.__cause__ is request_error
@@ -129,7 +129,7 @@ def test_delete_record_raises_transport_error_for_request_failure(
 def test_delete_record_raises_error_when_delete_url_is_missing(
     requests_mock, cora_client, xml
 ):
-    record = Record(ET.fromstring(xml))
+    record = CoraRecord(ET.fromstring(xml))
 
     with pytest.raises(ValueError, match="Delete URL not found in action link"):
         cora_client.delete_record(record)

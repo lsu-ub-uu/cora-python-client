@@ -4,24 +4,28 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from cora_python_client import Record
+    from cora_python_client import CoraRecord
 
 
 class CoraError(Exception):
     """Base exception for Cora integration failures."""
 
 
-class TransportError(CoraError):
+class CoraTransportError(CoraError):
     """The request could not complete, for example due to a connection failure."""
 
 
-class UploadError(CoraError):
+class CoraConnectionError(CoraError):
+    """The Cora deployment could not be reached or its API root is invalid."""
+
+
+class CoraUploadError(CoraError):
     """Binary data upload failed after its binary record was created."""
 
     def __init__(
         self,
         message: str,
-        binary_record: "Record",
+        binary_record: "CoraRecord",
         status: int | None = None,
     ) -> None:
         self.binary_record = binary_record
@@ -38,23 +42,23 @@ class CoraHTTPError(CoraError):
     message: str
 
 
-class AuthenticationError(CoraHTTPError):
+class CoraAuthenticationError(CoraHTTPError):
     """Authentication failed or credentials are required."""
 
 
-class AuthorizationError(CoraHTTPError):
+class CoraAuthorizationError(CoraHTTPError):
     """The authenticated user lacks permission for the operation."""
 
 
-class NotFoundError(CoraHTTPError):
+class CoraNotFoundError(CoraHTTPError):
     """The requested resource does not exist."""
 
 
-class ConflictError(CoraHTTPError):
+class CoraConflictError(CoraHTTPError):
     """The operation conflicts with the current resource state."""
 
 
-class ValidationError(CoraError):
+class CoraValidationError(CoraError):
     """A data group failed validation, independently of request failures."""
 
     def __init__(self, errors: list[str]) -> None:

@@ -3,19 +3,19 @@ from typing import Any
 import requests
 
 from cora_python_client import (
-    AuthenticationError,
-    AuthorizationError,
-    ConflictError,
+    CoraAuthenticationError,
+    CoraAuthorizationError,
+    CoraConflictError,
     CoraHTTPError,
-    NotFoundError,
-    TransportError,
+    CoraNotFoundError,
+    CoraTransportError,
 )
 
 error_types = {
-    401: AuthenticationError,
-    403: AuthorizationError,
-    404: NotFoundError,
-    409: ConflictError,
+    401: CoraAuthenticationError,
+    403: CoraAuthorizationError,
+    404: CoraNotFoundError,
+    409: CoraConflictError,
 }
 
 
@@ -24,7 +24,7 @@ def get_deployment_info(rest_url: str) -> dict[str, Any]:
     try:
         response = requests.get(f"{rest_url.rstrip('/')}/", headers=headers)
     except requests.RequestException as error:
-        raise TransportError(str(error)) from error
+        raise CoraTransportError(str(error)) from error
 
     if response.status_code != 200:
         error_type = error_types.get(response.status_code, CoraHTTPError)
