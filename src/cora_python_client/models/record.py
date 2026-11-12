@@ -52,4 +52,4 @@ class CoraRecord:
     @property
     def incoming_links_url(self) -> str | None:
         """Return the URL for fetching incoming links to the record."""
-        return self.xml.findtext("./actionLinks/incomingLinks/url") or None
+        return self.xml.findtext("./actionLinks/read_incoming_links/url") or None

@@ -27,7 +27,7 @@ def test_data_group_raises_value_error_when_missing():
         ("read", "read_url"),
         ("update", "update_url"),
         ("delete", "delete_url"),
-        ("incomingLinks", "incoming_links_url"),
+        ("read_incoming_links", "incoming_links_url"),
     ],
 )
 def test_action_link_url_returns_url(action, property_name):

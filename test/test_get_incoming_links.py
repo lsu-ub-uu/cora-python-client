@@ -18,7 +18,7 @@ from cora_python_client import (
 incoming_links_url = "http://test.com/record/someType/someId/incomingLinks"
 record_xml = f"""<record>
     <data><someGroup><recordInfo><id>someId</id></recordInfo></someGroup></data>
-    <actionLinks><incomingLinks><url>{incoming_links_url}</url></incomingLinks></actionLinks>
+    <actionLinks><read_incoming_links><url>{incoming_links_url}</url></read_incoming_links></actionLinks>
 </record>"""
 response_xml = """<recordList>
     <fromNo>0</fromNo>
