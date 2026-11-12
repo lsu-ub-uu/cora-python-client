@@ -38,15 +38,18 @@ cora_client.login_with_app_token(
     app_token="your-app-token",
 )
 
-record = cora_client.get_record(record_type="diva-output", record_id="123")
-record.data_group.append(ET.Element("someElement"))
+# Get a record
+record = cora_client.get_record(record_type="someRecordType", record_id="123")
+
+# Modify a field value
+record.data_group.find("./shoeSize").value = "42"
+
+# POST the record with updated data
 updated_record = cora_client.update_record(record)
 ```
 
 `CoraRecord.data_group` returns the first data-group element under `<data>`; edits to
-it modify the record's XML before the update request. Replace the example login
-ID and token with credentials for your Cora deployment, or use a matching
-deployment example user as described below.
+it modify the record's XML before the update request.
 
 ### URLs
 
