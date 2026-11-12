@@ -1,4 +1,5 @@
 import requests
+from ._serialize_xml import serialize_xml
 from xml.etree import ElementTree as ET
 from cora_python_client import (
     CoraAuthenticationError,
@@ -34,9 +35,7 @@ def update_record(record: CoraRecord, auth_token: str | None = None) -> CoraReco
     if auth_token is not None:
         headers["authToken"] = auth_token
 
-    request_body = ET.tostring(
-        record.data_group, encoding="utf-8", xml_declaration=True
-    )
+    request_body = serialize_xml(record.data_group)
     try:
         response = requests.post(request_url, headers=headers, data=request_body)
     except requests.RequestException as error:

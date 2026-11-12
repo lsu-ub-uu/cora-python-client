@@ -1,4 +1,5 @@
 import requests
+from ._serialize_xml import serialize_xml
 from xml.etree import ElementTree as ET
 from xml.etree.ElementTree import Element
 from cora_python_client import (
@@ -30,7 +31,7 @@ def validate_record(
         headers["authToken"] = auth_token
 
     work_order = _create_validation_order(data_group, record_type)
-    request_body = ET.tostring(work_order, encoding="utf-8", xml_declaration=True)
+    request_body = serialize_xml(work_order)
     try:
         response = requests.post(
             f"{base_url}/record/workOrder", headers=headers, data=request_body

@@ -1,4 +1,5 @@
 import requests
+from ._serialize_xml import serialize_xml
 from xml.etree import ElementTree as ET
 from xml.etree.ElementTree import Element
 
@@ -33,9 +34,9 @@ def search_records(
 
     try:
         response = requests.get(
-            f"{base_url}/searchResult/{search_id}",
+            f"{base_url}/record/searchResult/{search_id}",
             headers=headers,
-            params={"searchData": ET.tostring(search_data, encoding="unicode")},
+            params={"searchData": serialize_xml(search_data)},
         )
     except requests.RequestException as error:
         raise CoraTransportError(str(error)) from error

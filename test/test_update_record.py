@@ -112,6 +112,7 @@ def test_update_record_serializes_unicode_as_utf8(
     cora_client.update_record(record_to_update)
 
     body = requests_mock.last_request.body
+    assert body.startswith(b'<?xml version="1.0" encoding="UTF-8"?>\n')
     assert "\u00c5ngstr\u00f6m".encode("utf-8") in body
     assert requests_mock.last_request.headers["Content-Length"] == str(len(body))
 

@@ -10,6 +10,9 @@ if TYPE_CHECKING:
 class CoraError(Exception):
     """Base exception for Cora integration failures."""
 
+    def __str__(self) -> str:
+        return f"{type(self).__name__}: {super().__str__()}"
+
 
 class CoraTransportError(CoraError):
     """The request could not complete, for example due to a connection failure."""
@@ -33,6 +36,11 @@ class CoraUploadError(CoraError):
         self.status = status
         super().__init__(message)
 
+    def __str__(self) -> str:
+        if self.status is None:
+            return super().__str__()
+        return f"{type(self).__name__} (HTTP {self.status}): {self.message}"
+
 
 @dataclass
 class CoraHTTPError(CoraError):
@@ -40,6 +48,9 @@ class CoraHTTPError(CoraError):
 
     code: int
     message: str
+
+    def __str__(self) -> str:
+        return f"{type(self).__name__} (HTTP {self.code}): {self.message}"
 
 
 class CoraAuthenticationError(CoraHTTPError):

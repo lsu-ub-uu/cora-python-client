@@ -12,7 +12,7 @@ T = TypeVar("T")
 class CoraRecordList(Generic[T]):
     """A page of records and its position in the full result set."""
 
-    from_no: int
-    to_no: int
-    total_no: int
     records: list[T]
+    from_no: int = 0
+    to_no: int = 0
+    total_no: int = 0

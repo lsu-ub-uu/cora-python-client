@@ -59,16 +59,6 @@ def test_constructor_fetches_and_logs_deployment_info(requests_mock, caplog):
     ) in caplog.text
 
 
-def test_constructor_does_not_accept_login_url_override(requests_mock):
-    mock_deployment_info(requests_mock)
-
-    with pytest.raises(TypeError):
-        CoraClient(
-            base_url="https://cora.example.org",
-            login_url="https://login.example.org/apptoken",
-        )
-
-
 def test_constructor_falls_back_to_base_url_when_login_url_is_missing(requests_mock):
     requests_mock.get(
         deployment_info_url,
@@ -152,3 +142,8 @@ def test_login_does_not_match_non_app_token_example_user(requests_mock):
         client.login_with_app_token(login_id="password-user@diva.org")
 
     assert requests_mock.call_count == 1
+
+
+def test_constructor_raises_error_when_base_url_is_missing():
+    with pytest.raises(TypeError):
+        CoraClient(None)

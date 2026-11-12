@@ -26,6 +26,9 @@ class CoraClient:
         The REST API root is ``{base_url}/rest``. Its app-token login URL is
         read from deployment info, falling back to ``{base_url}/login``.
         """
+        if not base_url:
+            raise TypeError("base_url is required")
+
         self.base_url = base_url.rstrip("/")
         self.rest_url = f"{self.base_url}/rest"
         try:

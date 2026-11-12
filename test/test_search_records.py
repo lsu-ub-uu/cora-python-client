@@ -7,9 +7,11 @@ from cora_python_client import CoraRecordList
 def test_search_records_returns_records_and_pagination_metadata(
     requests_mock, cora_client
 ):
-    search_data = ET.fromstring("<search><include /></search>")
+    search_data = ET.fromstring(
+        "<search><include>\u00c5ngstr\u00f6m &amp; + ?</include></search>"
+    )
     requests_mock.get(
-        f"{cora_client.rest_url}/searchResult/someSearch",
+        f"{cora_client.rest_url}/record/searchResult/someSearch",
         text="""<dataList>
             <fromNo>0</fromNo>
             <toNo>1</toNo>
@@ -44,6 +46,7 @@ def test_search_records_returns_records_and_pagination_metadata(
     requested_search_data = parse_qs(urlsplit(requests_mock.last_request.url).query)[
         "searchData"
     ][0]
+    assert requested_search_data.startswith('<?xml version="1.0" encoding="UTF-8"?>\n')
     assert ET.tostring(
         ET.fromstring(requested_search_data), encoding="unicode"
     ) == ET.tostring(search_data, encoding="unicode")

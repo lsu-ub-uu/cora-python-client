@@ -1,4 +1,5 @@
 import requests
+from ._serialize_xml import serialize_xml
 from xml.etree import ElementTree as ET
 from xml.etree.ElementTree import Element
 from cora_python_client import (
@@ -29,7 +30,7 @@ def create_record(
     if auth_token is not None:
         headers["authToken"] = auth_token
 
-    request_body = ET.tostring(data_group, encoding="utf-8", xml_declaration=True)
+    request_body = serialize_xml(data_group)
     try:
         response = requests.post(
             f"{base_url}/record/{record_type}", headers=headers, data=request_body

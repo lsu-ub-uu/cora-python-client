@@ -90,6 +90,7 @@ def test_create_record_serializes_unicode_as_utf8(requests_mock, cora_client):
     cora_client.create_record(data_group, record_type="someRecordType")
 
     body = requests_mock.last_request.body
+    assert body.startswith(b'<?xml version="1.0" encoding="UTF-8"?>\n')
     assert "\u00c5ngstr\u00f6m".encode("utf-8") in body
     assert requests_mock.last_request.headers["Content-Length"] == str(len(body))
 
