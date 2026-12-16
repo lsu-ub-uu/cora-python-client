@@ -8,6 +8,36 @@ The distribution is named `cora-python-client`; the Python import package is
 `CoraRecord`; list and search responses use `CoraRecordList[CoraRecord]`, while incoming
 links use `CoraRecordList[CoraRecordToRecordLink]`.
 
+## Contents
+
+- [Installing](#installing)
+- [Development](#development)
+- [Usage example](#usage-example)
+- [Connecting and authenticating](#connecting-and-authenticating)
+- [Records and record lists](#records-and-record-lists)
+- [Operations](#operations)
+- [Errors](#errors)
+- [License](#license)
+
+## Installing
+
+Install directly from the GitHub repository:
+
+```sh
+python -m pip install "cora-python-client @ git+https://github.com/lsu-ub-uu/cora-python-client.git@main"
+```
+
+The `main` branch tracks the latest changes. For reproducible installations,
+replace `main` with a release tag or commit SHA. Git must be installed.
+
+The project requires Python 3.11 or newer and is not currently published on
+PyPI. The distribution name is `cora-python-client`; the import name is
+`cora_python_client`:
+
+```python
+from cora_python_client import CoraClient
+```
+
 ## Development
 
 From this project's root, create and activate a virtual environment:
@@ -42,7 +72,9 @@ cora_client.login_with_app_token(
 record = cora_client.get_record(record_type="someRecordType", record_id="123")
 
 # Modify a field value
-record.data_group.find("./shoeSize").value = "42"
+shoe_size = record.data_group.find("./shoeSize")
+assert shoe_size is not None
+shoe_size.text = "42"
 
 # POST the record with updated data
 updated_record = cora_client.update_record(record)
@@ -51,45 +83,60 @@ updated_record = cora_client.update_record(record)
 `CoraRecord.data_group` returns the first data-group element under `<data>`; edits to
 it modify the record's XML before the update request.
 
-### URLs
+### Connecting and authenticating
 
-`base_url` denotes the deployment root, including any deployment path prefix,
-not the record API endpoint. The endpoints are:
-
-- REST API root (`client.rest_url`): `{base_url}/rest`
-- Record API: `{client.rest_url}/record/`
-- Deployment info: `{client.rest_url}/`
-- Application-token login: deployment-provided `urls.appTokenLogin`
-
-Construction requests deployment information from `{client.rest_url}/` using
-`application/vnd.cora.deploymentInfo+json`. This verifies that the API is
-reachable and logs the deployment name, application version, and URL. If this
-request fails, construction raises `CoraConnectionError`, chained from the
-underlying HTTP or transport error, with the Cora API URL to check. The
-deployment's `urls.appTokenLogin` value is the default login endpoint; if it is
-missing, the client falls back to `{base_url}/login`.
-
-`login_with_app_token` accepts an optional `app_token`. When omitted, the client
-uses a token from deployment `exampleUsers` only when both `loginId` matches
-exactly and `type` is `appTokenLogin`. It raises `LoginError` when no matching
-example user is available. Explicit tokens take precedence. `CoraClient` retains
-its `AppTokenClient` after login; it renews the token using a daemon timer, and
-record requests use its current token. `LoginError` is exported from
-`cora_python_client` and is separate from the `CoraError` hierarchy.
-
-The deployment info is available as the `client.deployment_info` dictionary.
-For example, to inspect the available application-token example users without
-printing their credentials:
+#### `CoraClient`
 
 ```python
-for user in cora_client.deployment_info.get("exampleUsers", []):
-    if user.get("type") == "appTokenLogin":
-        print(f"{user.get('name')}: {user.get('loginId')}")
+CoraClient(base_url: str)
 ```
 
-Example-user entries include their deployment-provided `appToken` values.
+Creates a client for a Cora deployment. Pass the deployment root, including
+any path prefix, rather than a REST or record endpoint:
 
-### Records and Data Groups
+```python
+cora_client = CoraClient(base_url="https://cora.example.org")
+```
+
+Construction reads deployment information and stores it in
+`client.deployment_info`. It raises `CoraConnectionError` when the deployment
+cannot be reached. `client.rest_url` is set to `{base_url}/rest`.
+
+To inspect non-secret deployment metadata:
+
+```python
+print(cora_client.deployment_info.get("deploymentName"))
+print(cora_client.deployment_info.get("applicationVersion"))
+```
+
+#### `login_with_app_token`
+
+```python
+cora_client.login_with_app_token(
+    login_id="me@example.org",
+    app_token="your-app-token",
+)
+```
+
+Authenticates the client for later operations. `app_token` is optional:
+
+```python
+cora_client.login_with_app_token(login_id="admin")
+```
+
+When omitted, the client looks for a deployment `exampleUsers` entry whose
+`type` is `appTokenLogin` and whose `loginId` matches. It raises
+`CoraLoginError` if no match is found. Explicit tokens take precedence.
+
+The current token is available through `client.auth_token`. Tokens renew
+automatically using the deployment's renewal action link.
+
+Calling `login_with_app_token()` is optional. Without login, operations use
+no authentication token and the client acts as a guest user. Guest access is
+typically sufficient for many read-only operations, while creating, updating,
+deleting, or reading restricted data may require authentication.
+
+### Records and record lists
 
 Import the public models from the package root:
 
@@ -97,8 +144,22 @@ Import the public models from the package root:
 from cora_python_client import CoraRecord, CoraRecordList, CoraRecordToRecordLink
 ```
 
-A **record** is the complete structure, including data and action links. The
-element inside `data` is a **data group**:
+#### `CoraRecord`
+
+`CoraRecord` is a lightweight mutable wrapper around one complete Cora record:
+
+```python
+CoraRecord(xml: xml.etree.ElementTree.Element | str)
+```
+
+The wrapped element includes the record data and action links. A string is
+parsed into an `Element` during construction and invalid XML raises
+`xml.etree.ElementTree.ParseError`. An existing element is stored directly;
+the wrapper does not copy it. Consequently, modifications to either
+`record.xml` or an element returned by `record.data_group` affect the same XML
+tree.
+
+A typical record has this structure:
 
 ```xml
 <record>
@@ -111,16 +172,148 @@ element inside `data` is a **data group**:
 </record>
 ```
 
-Keep the record's action links when editing its data group. `CoraRecord.data_group`
-returns the editable data-group element. `CoraRecordList` contains `from_no`,
-`to_no`, `total_no`, and `records`; list and search operations contain `CoraRecord`
-objects, while incoming-link lists contain `CoraRecordToRecordLink` objects.
-`CoraRecord` exposes its complete XML through `xml`, its identifiers through `id`
-and `type`, and action URLs through `read_url`, `update_url`, `delete_url`, and
-`incoming_links_url`. Missing action URLs return `None`; missing required record
-data such as the ID, type, or data group raises `ValueError`. A
-`CoraRecordToRecordLink` retains its XML and exposes the linked record type and ID
-for both its `from` and `to` ends.
+Keep the record's action links when changing its data. Operations such as
+`update_record()` use those links to select the request URL and media types.
+
+The public `CoraRecord` API is:
+
+| Member | Type | Behavior |
+| --- | --- | --- |
+| `xml` | `Element` | The complete record XML. |
+| `data_group` | `Element` | The first direct child of `<data>`, returned by reference. |
+| `id` | `str` | Value of `./data/*/recordInfo/id`. |
+| `type` | `str` | Value of `./data/*/recordInfo/type/linkedRecordId`. |
+| `validation_type` | `str` | Value of `./data/*/recordInfo/validationType/linkedRecordId`. |
+| `data_divider` | `str` | Value of `./data/*/recordInfo/dataDivider/linkedRecordId`. |
+| `created_by` | `str` | Value of `./data/*/recordInfo/createdBy/linkedRecordId`. |
+| `ts_created` | `str` | Value of `./data/*/recordInfo/tsCreated`. |
+| `updated` | `str` | Latest `./data/*/recordInfo/updated/updatedBy/linkedRecordId`. |
+| `ts_updated` | `str` | Latest `./data/*/recordInfo/updated/tsUpdated`. |
+| `read_url` | `str \| None` | URL in `./actionLinks/read/url`. |
+| `update_url` | `str \| None` | URL in `./actionLinks/update/url`. |
+| `delete_url` | `str \| None` | URL in `./actionLinks/delete/url`. |
+| `incoming_links_url` | `str \| None` | URL in `./actionLinks/read_incoming_links/url`. |
+
+The required-value properties raise `ValueError` when the expected XML is
+missing. `updated` and `ts_updated` use the last `<updated>` entry in XML order.
+Action URL properties return `None` for a missing or empty URL. All properties
+read the current XML each time they are accessed, so they reflect subsequent
+XML changes.
+
+Constructing a record is useful in tests or when wrapping XML fetched by custom
+integration code:
+
+```python
+from xml.etree import ElementTree as ET
+
+from cora_python_client import CoraRecord
+
+record = CoraRecord(ET.fromstring("""
+    <record>
+        <data>
+            <output>
+                <recordInfo>
+                    <id>output:123</id>
+                    <type>
+                        <linkedRecordType>recordType</linkedRecordType>
+                        <linkedRecordId>diva-output</linkedRecordId>
+                    </type>
+                </recordInfo>
+                <title>Example</title>
+            </output>
+        </data>
+        <actionLinks>
+            <update>
+                <url>https://cora.example.org/rest/record/diva-output/output:123</url>
+            </update>
+        </actionLinks>
+    </record>
+"""))
+
+print(record.id)         # output:123
+print(record.type)       # diva-output
+print(record.data_group.findtext("./title"))  # Example
+```
+
+The same constructor also accepts the XML as a string:
+
+```python
+record = CoraRecord("""
+    <record>
+        <data><output><recordInfo><id>output:123</id></recordInfo></output></data>
+    </record>
+""")
+```
+
+For a new record, pass the data group itself to `create_record()` rather than
+wrapping and submitting a complete `<record>`:
+
+```python
+data_group = ET.fromstring("<output>...</output>")
+created = cora_client.create_record(
+    data_group,
+    record_type="diva-output",
+)
+```
+
+#### `CoraRecordList`
+
+`CoraRecordList[T]` represents one Cora list/search response page:
+
+```python
+CoraRecordList(
+    records: list[T],
+    from_no: int = 0,
+    to_no: int = 0,
+    total_no: int = 0,
+)
+```
+
+It is generic, but performs no runtime type checks. Its fields are:
+
+| Member | Type | Meaning |
+| --- | --- | --- |
+| `records` | `list[T]` | Records in response order. |
+| `from_no` | `int` | Start position reported by Cora. |
+| `to_no` | `int` | End position reported by Cora. |
+| `total_no` | `int` | Total matches reported by Cora. |
+
+`list_records()` and `search_records()` return
+`CoraRecordList[CoraRecord]`. `get_incoming_links()` returns
+`CoraRecordList[CoraRecordToRecordLink]`. Pagination values are preserved even
+when `records` is empty:
+
+```python
+result = cora_client.search_records(
+    search_id="diva-outputSearch",
+    search_data=search_data,
+)
+
+print(result.from_no, result.to_no, result.total_no)
+for record in result.records:
+    print(record.type, record.id)
+```
+
+`CoraRecordList` is a page container, not an automatic paginator. Iterating
+`records` only visits that page, and `len(records)` need not equal `total_no`.
+The current `list_records()` and `search_records()` methods each perform one
+request. For subsequent search pages, include the desired paging fields in
+`search_data` and call `search_records()` again.
+
+Manual construction is also available for tests and adapters:
+
+```python
+page = CoraRecordList(
+    records=[record],
+    from_no=1,
+    to_no=1,
+    total_no=10,
+)
+```
+
+`CoraRecordToRecordLink` is a separate XML wrapper for incoming-link entries. It
+retains the complete XML in `xml` and exposes `from_record_type`,
+`from_record_id`, `from_read_url`, `to_record_type`, and `to_record_id`.
 
 ## Operations
 
@@ -158,7 +351,7 @@ for record in record_list.records:
     print(record.id)
 ```
 
-Fetches all records for a record type and returns a
+Fetches one record page for a record type and returns a
 `CoraRecordList[CoraRecord]`, including `from_no`, `to_no`, and `total_no`. Records are
 in response order and contain their complete XML. An empty response has an
 empty `records` list and retains the pagination values from Cora.
@@ -248,7 +441,7 @@ Integration exceptions are exported from `cora_python_client`:
 
 | Exception                 | Meaning                                                    |
 | ------------------------- | ---------------------------------------------------------- |
-| `LoginError`              | Application-token login failed or no example token matched |
+| `CoraLoginError`          | Application-token login failed or no example token matched |
 | `CoraError`               | Base exception for Cora integration failures               |
 | `CoraTransportError`      | Request could not complete                                 |
 | `CoraUploadError`         | Binary upload failed after binary-record creation          |
@@ -261,38 +454,11 @@ Integration exceptions are exported from `cora_python_client`:
 
 Authentication, authorization, not-found, and conflict errors inherit from
 `CoraHTTPError`. `CoraHTTPError`, `CoraTransportError`, `CoraUploadError`, and
-`CoraValidationError` inherit from `CoraError`. `LoginError` is separate from the
+`CoraValidationError` inherit from `CoraError`. `CoraLoginError` is separate from the
 `CoraError` hierarchy. HTTP errors expose `code` and `message`;
 `CoraValidationError.errors` contains the response's nonempty validation messages.
 Operations return data or raise exceptions; they do not return success/failure
 result wrappers.
-
-## Installing and Distributing
-
-Install directly from the GitHub repository:
-
-```sh
-python -m pip install "cora-python-client @ git+https://github.com/lsu-ub-uu/cora-python-client.git@main"
-```
-
-The `main` branch tracks the latest changes. For reproducible installations,
-replace `main` with a release tag or commit SHA. Git must be installed to install
-from the repository. The project requires Python 3.11 or newer and is not
-currently published on PyPI. Installation does not change the import name:
-
-```python
-from cora_python_client import CoraClient
-```
-
-Build and validate a distribution locally with the packaging extra installed:
-
-```sh
-python -m build
-python -m twine check dist/*
-```
-
-Packages are distributed from GitHub for now; PyPI publication is not planned
-in the foreseeable future.
 
 ## License
 

@@ -5,6 +5,28 @@ import pytest
 from cora_python_client import CoraRecord
 
 
+def test_record_accepts_xml_string():
+    record = CoraRecord(
+        "<record><data><someGroup><title>Some title</title></someGroup></data></record>"
+    )
+
+    assert isinstance(record.xml, ET.Element)
+    assert record.data_group.findtext("./title") == "Some title"
+
+
+def test_record_preserves_element_instance():
+    xml = ET.fromstring("<record><data><someGroup /></data></record>")
+
+    record = CoraRecord(xml)
+
+    assert record.xml is xml
+
+
+def test_record_raises_parse_error_for_invalid_xml_string():
+    with pytest.raises(ET.ParseError):
+        CoraRecord("<record>")
+
+
 def test_data_group_returns_record_data_group():
     data_group = ET.fromstring("<someGroup><title>Some title</title></someGroup>")
     record = CoraRecord(ET.Element("record"))
@@ -19,6 +41,110 @@ def test_data_group_raises_value_error_when_missing():
 
     with pytest.raises(ValueError, match="Data group not found in record"):
         record.data_group
+
+
+def test_validation_type_returns_record_info_validation_type_id():
+    record = CoraRecord(
+        ET.fromstring("""
+            <record>
+                <data>
+                    <someGroup>
+                        <recordInfo>
+                            <validationType>
+                                <linkedRecordType>validationType</linkedRecordType>
+                                <linkedRecordId>someValidationType</linkedRecordId>
+                            </validationType>
+                        </recordInfo>
+                    </someGroup>
+                </data>
+            </record>
+        """)
+    )
+
+    assert record.validation_type == "someValidationType"
+
+
+def test_validation_type_raises_value_error_when_missing():
+    record = CoraRecord(ET.fromstring("<record><data><someGroup /></data></record>"))
+
+    with pytest.raises(
+        ValueError, match="Record XML is missing its validation type"
+    ):
+        record.validation_type
+
+
+@pytest.mark.parametrize(
+    ("property_name", "xml", "expected"),
+    [
+        (
+            "data_divider",
+            "<dataDivider><linkedRecordId>divaData</linkedRecordId></dataDivider>",
+            "divaData",
+        ),
+        (
+            "created_by",
+            "<createdBy><linkedRecordId>user:1</linkedRecordId></createdBy>",
+            "user:1",
+        ),
+        ("ts_created", "<tsCreated>2026-01-01T10:00:00Z</tsCreated>", "2026-01-01T10:00:00Z"),
+    ],
+)
+def test_single_record_info_accessors(property_name, xml, expected):
+    record = CoraRecord(
+        ET.fromstring(
+            f"<record><data><someGroup><recordInfo>{xml}</recordInfo>"
+            "</someGroup></data></record>"
+        )
+    )
+
+    assert getattr(record, property_name) == expected
+
+
+def test_latest_update_accessors_return_last_update_entry():
+    record = CoraRecord(
+        ET.fromstring("""
+            <record>
+                <data>
+                    <someGroup>
+                        <recordInfo>
+                            <updated repeatId="0">
+                                <updatedBy><linkedRecordId>user:1</linkedRecordId></updatedBy>
+                                <tsUpdated>2026-01-01T10:00:00Z</tsUpdated>
+                            </updated>
+                            <updated repeatId="1">
+                                <updatedBy><linkedRecordId>user:2</linkedRecordId></updatedBy>
+                                <tsUpdated>2026-01-02T10:00:00Z</tsUpdated>
+                            </updated>
+                        </recordInfo>
+                    </someGroup>
+                </data>
+            </record>
+        """)
+    )
+
+    assert record.updated == "user:2"
+    assert record.ts_updated == "2026-01-02T10:00:00Z"
+
+
+@pytest.mark.parametrize(
+    ("property_name", "message"),
+    [
+        ("data_divider", "Record XML is missing its data divider"),
+        ("created_by", "Record XML is missing its creator"),
+        ("ts_created", "Record XML is missing its creation timestamp"),
+        ("updated", "Record XML is missing its updater"),
+        ("ts_updated", "Record XML is missing its update timestamp"),
+    ],
+)
+def test_record_info_accessors_raise_value_error_when_missing(
+    property_name, message
+):
+    record = CoraRecord(
+        ET.fromstring("<record><data><someGroup><recordInfo /></someGroup></data></record>")
+    )
+
+    with pytest.raises(ValueError, match=message):
+        getattr(record, property_name)
 
 
 @pytest.mark.parametrize(

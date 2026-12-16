@@ -1,14 +1,22 @@
 """Cora record representation."""
 
 from dataclasses import dataclass
+from xml.etree import ElementTree as ET
 from xml.etree.ElementTree import Element
 
 
-@dataclass
+@dataclass(init=False)
 class CoraRecord:
-    """A record with its complete XML, including action links."""
+    """A record with its complete XML, including action links.
+
+    XML strings are parsed during construction. Existing elements are retained
+    without copying.
+    """
 
     xml: Element
+
+    def __init__(self, xml: Element | str) -> None:
+        self.xml = ET.fromstring(xml) if isinstance(xml, str) else xml
 
     @property
     def data_group(self) -> Element:
@@ -33,6 +41,62 @@ class CoraRecord:
         if record_type is None:
             raise ValueError("Record XML is missing its type")
         return record_type
+
+    @property
+    def validation_type(self) -> str:
+        """Return the record's validation type ID."""
+        validation_type = self.xml.findtext(
+            "./data/*/recordInfo/validationType/linkedRecordId"
+        )
+        if validation_type is None:
+            raise ValueError("Record XML is missing its validation type")
+        return validation_type
+
+    @property
+    def data_divider(self) -> str:
+        """Return the record's data divider ID."""
+        data_divider = self.xml.findtext(
+            "./data/*/recordInfo/dataDivider/linkedRecordId"
+        )
+        if data_divider is None:
+            raise ValueError("Record XML is missing its data divider")
+        return data_divider
+
+    @property
+    def created_by(self) -> str:
+        """Return the ID of the user that created the record."""
+        created_by = self.xml.findtext(
+            "./data/*/recordInfo/createdBy/linkedRecordId"
+        )
+        if created_by is None:
+            raise ValueError("Record XML is missing its creator")
+        return created_by
+
+    @property
+    def ts_created(self) -> str:
+        """Return the record's creation timestamp."""
+        ts_created = self.xml.findtext("./data/*/recordInfo/tsCreated")
+        if ts_created is None:
+            raise ValueError("Record XML is missing its creation timestamp")
+        return ts_created
+
+    @property
+    def updated(self) -> str:
+        """Return the ID of the user that most recently updated the record."""
+        updated_by = self.xml.findall(
+            "./data/*/recordInfo/updated/updatedBy/linkedRecordId"
+        )
+        if not updated_by or updated_by[-1].text is None:
+            raise ValueError("Record XML is missing its updater")
+        return updated_by[-1].text
+
+    @property
+    def ts_updated(self) -> str:
+        """Return the record's latest update timestamp."""
+        timestamps = self.xml.findall("./data/*/recordInfo/updated/tsUpdated")
+        if not timestamps or timestamps[-1].text is None:
+            raise ValueError("Record XML is missing its update timestamp")
+        return timestamps[-1].text
 
     @property
     def read_url(self) -> str | None:
