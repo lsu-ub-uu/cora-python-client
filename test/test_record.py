@@ -11,7 +11,7 @@ def test_record_accepts_xml_string():
     )
 
     assert isinstance(record.xml, ET.Element)
-    assert record.data_group.findtext("./title") == "Some title"
+    assert record.data.findtext("./title") == "Some title"
 
 
 def test_record_preserves_element_instance():
@@ -27,20 +27,20 @@ def test_record_raises_parse_error_for_invalid_xml_string():
         CoraRecord("<record>")
 
 
-def test_data_group_returns_record_data_group():
-    data_group = ET.fromstring("<someGroup><title>Some title</title></someGroup>")
+def test_data_returns_record_data_group():
+    data = ET.fromstring("<someGroup><title>Some title</title></someGroup>")
     record = CoraRecord(ET.Element("record"))
-    data = ET.SubElement(record.xml, "data")
-    data.append(data_group)
+    data_container = ET.SubElement(record.xml, "data")
+    data_container.append(data)
 
-    assert record.data_group is data_group
+    assert record.data is data
 
 
-def test_data_group_raises_value_error_when_missing():
+def test_data_raises_value_error_when_missing():
     record = CoraRecord(ET.fromstring("<record />"))
 
     with pytest.raises(ValueError, match="Data group not found in record"):
-        record.data_group
+        record.data
 
 
 def test_validation_type_returns_record_info_validation_type_id():
@@ -145,6 +145,51 @@ def test_record_info_accessors_raise_value_error_when_missing(
 
     with pytest.raises(ValueError, match=message):
         getattr(record, property_name)
+
+
+@pytest.mark.parametrize(
+    ("property_name", "xml", "expected"),
+    [
+        (
+            "permission_unit",
+            "<permissionUnit><linkedRecordId>domain:1</linkedRecordId></permissionUnit>",
+            "domain:1",
+        ),
+        ("visibility", "<visibility>published</visibility>", "published"),
+        (
+            "ts_visibility",
+            "<tsVisibility>2026-01-01T10:00:00Z</tsVisibility>",
+            "2026-01-01T10:00:00Z",
+        ),
+        ("in_trash_bin", "<inTrashBin>false</inTrashBin>", "false"),
+        (
+            "urn",
+            "<urn>urn:nbn:se:example:1</urn>",
+            "urn:nbn:se:example:1",
+        ),
+    ],
+)
+def test_optional_record_info_accessors(property_name, xml, expected):
+    record = CoraRecord(
+        ET.fromstring(
+            f"<record><data><someGroup><recordInfo>{xml}</recordInfo>"
+            "</someGroup></data></record>"
+        )
+    )
+
+    assert getattr(record, property_name) == expected
+
+
+@pytest.mark.parametrize(
+    "property_name",
+    ["permission_unit", "visibility", "ts_visibility", "in_trash_bin", "urn"],
+)
+def test_optional_record_info_accessors_return_none_when_missing(property_name):
+    record = CoraRecord(
+        ET.fromstring("<record><data><someGroup><recordInfo /></someGroup></data></record>")
+    )
+
+    assert getattr(record, property_name) is None
 
 
 @pytest.mark.parametrize(

@@ -72,7 +72,7 @@ cora_client.login_with_app_token(
 record = cora_client.get_record(record_type="someRecordType", record_id="123")
 
 # Modify a field value
-shoe_size = record.data_group.find("./shoeSize")
+shoe_size = record.data.find("./shoeSize")
 assert shoe_size is not None
 shoe_size.text = "42"
 
@@ -80,7 +80,7 @@ shoe_size.text = "42"
 updated_record = cora_client.update_record(record)
 ```
 
-`CoraRecord.data_group` returns the first data-group element under `<data>`; edits to
+`CoraRecord.data` returns the first data-group element under `<data>`; edits to
 it modify the record's XML before the update request.
 
 ### Connecting and authenticating
@@ -156,7 +156,7 @@ The wrapped element includes the record data and action links. A string is
 parsed into an `Element` during construction and invalid XML raises
 `xml.etree.ElementTree.ParseError`. An existing element is stored directly;
 the wrapper does not copy it. Consequently, modifications to either
-`record.xml` or an element returned by `record.data_group` affect the same XML
+`record.xml` or an element returned by `record.data` affect the same XML
 tree.
 
 A typical record has this structure:
@@ -180,7 +180,7 @@ The public `CoraRecord` API is:
 | Member | Type | Behavior |
 | --- | --- | --- |
 | `xml` | `Element` | The complete record XML. |
-| `data_group` | `Element` | The first direct child of `<data>`, returned by reference. |
+| `data` | `Element` | The first direct child of `<data>`, returned by reference. |
 | `id` | `str` | Value of `./data/*/recordInfo/id`. |
 | `type` | `str` | Value of `./data/*/recordInfo/type/linkedRecordId`. |
 | `validation_type` | `str` | Value of `./data/*/recordInfo/validationType/linkedRecordId`. |
@@ -189,6 +189,11 @@ The public `CoraRecord` API is:
 | `ts_created` | `str` | Value of `./data/*/recordInfo/tsCreated`. |
 | `updated` | `str` | Latest `./data/*/recordInfo/updated/updatedBy/linkedRecordId`. |
 | `ts_updated` | `str` | Latest `./data/*/recordInfo/updated/tsUpdated`. |
+| `permission_unit` | `str \| None` | Value of `./data/*/recordInfo/permissionUnit/linkedRecordId`. |
+| `visibility` | `str \| None` | Value of `./data/*/recordInfo/visibility`. |
+| `ts_visibility` | `str \| None` | Value of `./data/*/recordInfo/tsVisibility`. |
+| `in_trash_bin` | `str \| None` | Value of `./data/*/recordInfo/inTrashBin`. |
+| `urn` | `str \| None` | Value of `./data/*/recordInfo/urn`. |
 | `read_url` | `str \| None` | URL in `./actionLinks/read/url`. |
 | `update_url` | `str \| None` | URL in `./actionLinks/update/url`. |
 | `delete_url` | `str \| None` | URL in `./actionLinks/delete/url`. |
@@ -232,7 +237,7 @@ record = CoraRecord(ET.fromstring("""
 
 print(record.id)         # output:123
 print(record.type)       # diva-output
-print(record.data_group.findtext("./title"))  # Example
+print(record.data.findtext("./title"))  # Example
 ```
 
 The same constructor also accepts the XML as a string:

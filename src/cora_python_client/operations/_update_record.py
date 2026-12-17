@@ -35,7 +35,7 @@ def update_record(record: CoraRecord, auth_token: str | None = None) -> CoraReco
     if auth_token is not None:
         headers["authToken"] = auth_token
 
-    request_body = serialize_xml(record.data_group)
+    request_body = serialize_xml(record.data)
     try:
         response = requests.post(request_url, headers=headers, data=request_body)
     except requests.RequestException as error:

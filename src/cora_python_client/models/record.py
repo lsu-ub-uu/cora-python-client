@@ -19,12 +19,12 @@ class CoraRecord:
         self.xml = ET.fromstring(xml) if isinstance(xml, str) else xml
 
     @property
-    def data_group(self) -> Element:
+    def data(self) -> Element:
         """Return the main data group of the record."""
-        data_group = self.xml.find("./data/*")
-        if data_group is None:
+        data = self.xml.find("./data/*")
+        if data is None:
             raise ValueError("Data group not found in record")
-        return data_group
+        return data
 
     @property
     def id(self) -> str:
@@ -79,6 +79,33 @@ class CoraRecord:
         if ts_created is None:
             raise ValueError("Record XML is missing its creation timestamp")
         return ts_created
+
+    @property
+    def permission_unit(self) -> str | None:
+        """Return the permission unit ID, when present."""
+        return self.xml.findtext(
+            "./data/*/recordInfo/permissionUnit/linkedRecordId"
+        )
+
+    @property
+    def visibility(self) -> str | None:
+        """Return the record's visibility, when present."""
+        return self.xml.findtext("./data/*/recordInfo/visibility")
+
+    @property
+    def ts_visibility(self) -> str | None:
+        """Return the visibility timestamp, when present."""
+        return self.xml.findtext("./data/*/recordInfo/tsVisibility")
+
+    @property
+    def in_trash_bin(self) -> str | None:
+        """Return the record's trash-bin marker, when present."""
+        return self.xml.findtext("./data/*/recordInfo/inTrashBin")
+
+    @property
+    def urn(self) -> str | None:
+        """Return the record URN, when present."""
+        return self.xml.findtext("./data/*/recordInfo/urn")
 
     @property
     def updated(self) -> str:
