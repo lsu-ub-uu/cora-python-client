@@ -22,6 +22,25 @@ def test_record_preserves_element_instance():
     assert record.xml is xml
 
 
+def test_repr_includes_record_type_and_id():
+    record = CoraRecord(
+        """
+        <record>
+            <data>
+                <output>
+                    <recordInfo>
+                        <id>output:123</id>
+                        <type><linkedRecordId>diva-output</linkedRecordId></type>
+                    </recordInfo>
+                </output>
+            </data>
+        </record>
+        """
+    )
+
+    assert repr(record) == "CoraRecord(type='diva-output', id='output:123')"
+
+
 def test_record_raises_parse_error_for_invalid_xml_string():
     with pytest.raises(ET.ParseError):
         CoraRecord("<record>")
@@ -248,3 +267,21 @@ def test_action_link_url_reflects_xml_changes():
     url.text = "https://example.org/changed"
 
     assert record.delete_url == "https://example.org/changed"
+
+
+def test_index_url_returns_index_action_link_url():
+    record = CoraRecord(
+        ET.fromstring("""
+            <record>
+                <actionLinks>
+                    <index><url>https://example.org/workOrder</url></index>
+                </actionLinks>
+            </record>
+        """)
+    )
+
+    assert record.index_url == "https://example.org/workOrder"
+
+
+def test_index_url_returns_none_when_action_link_is_missing():
+    assert CoraRecord("<record />").index_url is None

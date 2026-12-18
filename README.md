@@ -177,27 +177,28 @@ Keep the record's action links when changing its data. Operations such as
 
 The public `CoraRecord` API is:
 
-| Member | Type | Behavior |
-| --- | --- | --- |
-| `xml` | `Element` | The complete record XML. |
-| `data` | `Element` | The first direct child of `<data>`, returned by reference. |
-| `id` | `str` | Value of `./data/*/recordInfo/id`. |
-| `type` | `str` | Value of `./data/*/recordInfo/type/linkedRecordId`. |
-| `validation_type` | `str` | Value of `./data/*/recordInfo/validationType/linkedRecordId`. |
-| `data_divider` | `str` | Value of `./data/*/recordInfo/dataDivider/linkedRecordId`. |
-| `created_by` | `str` | Value of `./data/*/recordInfo/createdBy/linkedRecordId`. |
-| `ts_created` | `str` | Value of `./data/*/recordInfo/tsCreated`. |
-| `updated` | `str` | Latest `./data/*/recordInfo/updated/updatedBy/linkedRecordId`. |
-| `ts_updated` | `str` | Latest `./data/*/recordInfo/updated/tsUpdated`. |
-| `permission_unit` | `str \| None` | Value of `./data/*/recordInfo/permissionUnit/linkedRecordId`. |
-| `visibility` | `str \| None` | Value of `./data/*/recordInfo/visibility`. |
-| `ts_visibility` | `str \| None` | Value of `./data/*/recordInfo/tsVisibility`. |
-| `in_trash_bin` | `str \| None` | Value of `./data/*/recordInfo/inTrashBin`. |
-| `urn` | `str \| None` | Value of `./data/*/recordInfo/urn`. |
-| `read_url` | `str \| None` | URL in `./actionLinks/read/url`. |
-| `update_url` | `str \| None` | URL in `./actionLinks/update/url`. |
-| `delete_url` | `str \| None` | URL in `./actionLinks/delete/url`. |
-| `incoming_links_url` | `str \| None` | URL in `./actionLinks/read_incoming_links/url`. |
+| Member               | Type          | Behavior                                                       |
+| -------------------- | ------------- | -------------------------------------------------------------- |
+| `xml`                | `Element`     | The complete record XML.                                       |
+| `data`               | `Element`     | The first direct child of `<data>`, returned by reference.     |
+| `id`                 | `str`         | Value of `./data/*/recordInfo/id`.                             |
+| `type`               | `str`         | Value of `./data/*/recordInfo/type/linkedRecordId`.            |
+| `validation_type`    | `str`         | Value of `./data/*/recordInfo/validationType/linkedRecordId`.  |
+| `data_divider`       | `str`         | Value of `./data/*/recordInfo/dataDivider/linkedRecordId`.     |
+| `created_by`         | `str`         | Value of `./data/*/recordInfo/createdBy/linkedRecordId`.       |
+| `ts_created`         | `str`         | Value of `./data/*/recordInfo/tsCreated`.                      |
+| `updated`            | `str`         | Latest `./data/*/recordInfo/updated/updatedBy/linkedRecordId`. |
+| `ts_updated`         | `str`         | Latest `./data/*/recordInfo/updated/tsUpdated`.                |
+| `permission_unit`    | `str \| None` | Value of `./data/*/recordInfo/permissionUnit/linkedRecordId`.  |
+| `visibility`         | `str \| None` | Value of `./data/*/recordInfo/visibility`.                     |
+| `ts_visibility`      | `str \| None` | Value of `./data/*/recordInfo/tsVisibility`.                   |
+| `in_trash_bin`       | `str \| None` | Value of `./data/*/recordInfo/inTrashBin`.                     |
+| `urn`                | `str \| None` | Value of `./data/*/recordInfo/urn`.                            |
+| `read_url`           | `str \| None` | URL in `./actionLinks/read/url`.                               |
+| `update_url`         | `str \| None` | URL in `./actionLinks/update/url`.                             |
+| `delete_url`         | `str \| None` | URL in `./actionLinks/delete/url`.                             |
+| `incoming_links_url` | `str \| None` | URL in `./actionLinks/read_incoming_links/url`.                |
+| `index_url`          | `str \| None` | URL in `./actionLinks/index/url`.                              |
 
 The required-value properties raise `ValueError` when the expected XML is
 missing. `updated` and `ts_updated` use the last `<updated>` entry in XML order.
@@ -276,12 +277,12 @@ CoraRecordList(
 
 It is generic, but performs no runtime type checks. Its fields are:
 
-| Member | Type | Meaning |
-| --- | --- | --- |
-| `records` | `list[T]` | Records in response order. |
-| `from_no` | `int` | Start position reported by Cora. |
-| `to_no` | `int` | End position reported by Cora. |
-| `total_no` | `int` | Total matches reported by Cora. |
+| Member     | Type      | Meaning                          |
+| ---------- | --------- | -------------------------------- |
+| `records`  | `list[T]` | Records in response order.       |
+| `from_no`  | `int`     | Start position reported by Cora. |
+| `to_no`    | `int`     | End position reported by Cora.   |
+| `total_no` | `int`     | Total matches reported by Cora.  |
 
 `list_records()` and `search_records()` return
 `CoraRecordList[CoraRecord]`. `get_incoming_links()` returns
@@ -404,6 +405,16 @@ cora_client.delete_record(record)
 ```
 
 Follows the record's delete action URL and returns `None` on HTTP 200. Unsuccessful responses raise the appropriate Cora HTTP exception.
+
+### `index_record`
+
+```python
+indexed = cora_client.index_record(record)
+```
+
+Re-indexes a record by following its `index` action link. The action link must
+be available to the authenticated user. On success, the method returns the
+response as a `CoraRecord`. A missing link raises `ValueError`.
 
 ### `create_and_upload_binary`
 

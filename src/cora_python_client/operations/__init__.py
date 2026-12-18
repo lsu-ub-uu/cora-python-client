@@ -5,6 +5,7 @@ from cora_python_client.operations._delete_record import delete_record
 from cora_python_client.operations._get_deployment_info import get_deployment_info
 from cora_python_client.operations._get_incoming_links import get_incoming_links
 from cora_python_client.operations._get_record import get_record
+from cora_python_client.operations._index_record import index_record
 from cora_python_client.operations._list_records import list_records
 from cora_python_client.operations._search_records import search_records
 from cora_python_client.operations._update_record import update_record
@@ -17,6 +18,7 @@ __all__ = [
     "get_deployment_info",
     "get_incoming_links",
     "get_record",
+    "index_record",
     "list_records",
     "search_records",
     "update_record",

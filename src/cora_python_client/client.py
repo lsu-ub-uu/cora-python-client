@@ -138,6 +138,10 @@ class CoraClient:
         """
         return operations.update_record(record, self.auth_token)
 
+    def index_record(self, record: CoraRecord) -> CoraRecord:
+        """Re-index a record using its index action link."""
+        return operations.index_record(record, self.auth_token)
+
     def delete_record(self, record: CoraRecord) -> None:
         """Delete a record using its delete action link.
 

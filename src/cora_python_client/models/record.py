@@ -18,6 +18,9 @@ class CoraRecord:
     def __init__(self, xml: Element | str) -> None:
         self.xml = ET.fromstring(xml) if isinstance(xml, str) else xml
 
+    def __repr__(self) -> str:
+        return f"CoraRecord(type={self.type!r}, id={self.id!r})"
+
     @property
     def data(self) -> Element:
         """Return the main data group of the record."""
@@ -144,3 +147,8 @@ class CoraRecord:
     def incoming_links_url(self) -> str | None:
         """Return the URL for fetching incoming links to the record."""
         return self.xml.findtext("./actionLinks/read_incoming_links/url") or None
+
+    @property
+    def index_url(self) -> str | None:
+        """Return the URL for indexing the record."""
+        return self.xml.findtext("./actionLinks/index/url") or None
